@@ -8,15 +8,15 @@
 // ════════════════════════════════════════════════════════════════
 class ProgressBar {
   constructor(scene, x, y, w, h, opts = {}) {
-    const { bgColor = 0x1a1a2a, bgAlpha = 0.55, fillColor = 0x44ccff,
-            depth = 25, labelYOffset = 0 } = opts;
+    const { bgColor = 0x07111b, bgAlpha = 0.85, fillColor = 0x5fd3ff,
+            depth = 25, labelYOffset = -(h / 2 + 8) } = opts;
     this.w = w; this.h = h; this._labelYOffset = labelYOffset;
     this.bg   = scene.add.rectangle(x, y, w, h, bgColor, bgAlpha)
-                  .setOrigin(0, 0.5).setAlpha(0).setDepth(depth);
+                  .setOrigin(0, 0.5).setAlpha(0).setDepth(depth).setStrokeStyle(1, 0x3a6b8c, 0.9);
     this.fill = scene.add.rectangle(x, y, 1, h, fillColor)
                   .setOrigin(0, 0.5).setAlpha(0).setDepth(depth + 1);
     this.lbl  = scene.add.text(x + w / 2, y + labelYOffset, '',
-                  { font: 'bold 11px Arial', color: '#ffffff' })
+                  { font: fD(10, 700), color: '#e8f1f7', letterSpacing: 1, stroke: '#07111b', strokeThickness: 3 })
                   .setOrigin(0.5).setAlpha(0).setDepth(depth + 2);
   }
   setPosition(x, y) {
@@ -54,6 +54,7 @@ class TutorialScene extends Phaser.Scene {
 
   create() {
     document.getElementById('game-container').style.visibility = 'visible';
+    TBFFx.enter(this);
     this.page = 0;
     this._po = [];   // page objects
     this._no = [];   // nav objects
@@ -73,210 +74,243 @@ class TutorialScene extends Phaser.Scene {
   }
 
   _bg() {
-    this._o(this.add.rectangle(GW/2, GH/2, GW, GH, 0xf4f7f7));
-    // A quiet technical grid gives the introductory screens some depth.
-    const grid = this._o(this.add.graphics());
-    grid.lineStyle(1, 0xdce7e7, 0.5);
-    for (let x = 0; x < GW; x += 40) grid.lineBetween(x, 72, x, GH);
-    for (let y = 72; y < GH; y += 40) grid.lineBetween(0, y, GW, y);
+    this._o(TBFUI.backdrop(this, { glowY: GH * 0.32 }));
   }
   _header(t, sub) {
-    this._o(this.add.rectangle(GW/2, 36, GW, 72, 0x14283b));
-    this._o(this.add.rectangle(GW/2, 71, GW, 3, 0x34b9ad));
-    this._o(this.add.text(GW/2, 24, t,   {font:'bold 26px Arial', color:'#f5fbfa', letterSpacing:4}).setOrigin(0.5));
-    this._o(this.add.text(GW/2, 54, sub, {font:'bold 12px Arial', color:'#8edbd2', letterSpacing:3}).setOrigin(0.5));
-    this._o(this.add.text(GW - 12, 66, VERSION, {font:'11px Arial', color:'#94b1bb'}).setOrigin(1, 1));
+    TBFUI.header(this, t, sub).forEach(o => this._o(o));
+    this._o(this.add.text(GW - 16, 34, VERSION, {font:fD(11, 500), color:TH.ink3}).setOrigin(1, 0.5));
+  }
+  // Vertical scale so every page fits short windows too.
+  _k() { return Math.min(1, (GH - 40) / 820); }
+
+  // Animated storage-ring emblem for the title page.
+  _emblem(cx, cy, R) {
+    const g = this._o(this.add.graphics());
+    for (let i = 6; i >= 1; i--) { g.fillStyle(TH.cyan, 0.025); g.fillCircle(cx, cy, R + i * 14); }
+    g.lineStyle(14, 0x0e2234, 1); g.strokeCircle(cx, cy, R);
+    g.lineStyle(1, TH.lineHi, 0.9); g.strokeCircle(cx, cy, R + 8); g.strokeCircle(cx, cy, R - 8);
+    // Beamlines leaving the ring tangentially.
+    [45, 135, 225, 315].forEach((deg, i) => {
+      const a = Phaser.Math.DegToRad(deg), t = a + Math.PI / 2;
+      const sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R;
+      const ex = sx + Math.cos(t) * R * 0.95, ey = sy + Math.sin(t) * R * 0.95;
+      g.lineStyle(6, BL_HEX[i], 0.12); g.lineBetween(sx, sy, ex, ey);
+      g.lineStyle(2, BL_HEX[i], 0.85); g.lineBetween(sx, sy, ex, ey);
+      g.fillStyle(BL_HEX[i], 1); g.fillRoundedRect(ex - 9, ey - 9, 18, 18, 4);
+    });
+    g.lineStyle(6, TH.cyan, 0.18); g.strokeCircle(cx, cy, R);
+    g.lineStyle(2, TH.beam, 0.95); g.strokeCircle(cx, cy, R);
+    // Electron bunches circulating.
+    const spin = this._o(this.add.container(cx, cy));
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      spin.add(this.add.circle(Math.cos(a) * R, Math.sin(a) * R, 7, TH.cyan, 0.25));
+      spin.add(this.add.circle(Math.cos(a) * R, Math.sin(a) * R, 3.5, 0xffffff, 1));
+    }
+    this.tweens.add({ targets: spin, angle: 360, duration: 6000, repeat: -1 });
   }
 
-  // ── Page 0: Overview ─────────────────────────────────────────
+  // ── Page 0: Title + overview ─────────────────────────────────
   _page0() {
     this._bg();
-    this._header('THE BRILLIANT FACILITY', 'SYNCHROTRON FACILITY MANAGEMENT');
+    const k = this._k();
+    this._emblem(GW / 2, 40 + 150 * k, 92 * k);
+    this._o(this.add.text(GW - 16, 22, VERSION, {font:fD(11, 500), color:TH.ink3}).setOrigin(1, 0.5));
 
-    this._o(this.add.text(GW/2, 120, 'WELCOME TO THE LIGHT SOURCE',
-      {font:'bold 22px Arial', color:'#153447', letterSpacing:3}).setOrigin(0.5));
-    this._o(this.add.text(GW/2, 160,
-      'Researchers from around the world submit proposals for beam time at your synchrotron facility.\n' +
-      'Your job is to run their samples through the beamlines and deliver results.',
-      {font:'16px Arial', color:'#4c6472', align:'center', lineSpacing:8}).setOrigin(0.5));
+    const title = this._o(this.add.text(GW/2, 40 + 312 * k, 'THE BRILLIANT FACILITY',
+      {font:fD(Math.round(54 * Math.max(0.8, k)), 700), color:TH.ink, letterSpacing:6})
+      .setOrigin(0.5).setShadow(0, 0, '#5fd3ff', 18, false, true));
+    this._o(this.add.text(GW/2, 40 + 362 * k, 'RUN A WORLD-CLASS SYNCHROTRON LIGHT SOURCE',
+      {font:fD(14, 600), color:TH.cyanS, letterSpacing:5}).setOrigin(0.5));
+    this._o(this.add.text(GW/2, 40 + 400 * k,
+      'Researchers worldwide compete for beam time. Run their samples through your beamlines and deliver results.',
+      {font:fB(15), color:TH.ink2, align:'center', wordWrap:{width:Math.min(820, GW - 80)}}).setOrigin(0.5));
 
-    // Three-box flow diagram
     const FLOW = [
-      {x:GW/2-320, title:'01  PROPOSALS',   body:'Researchers submit\napplications for beam time', col:0x2bafa9, tc:'#153b4d', bg:0xffffff},
-      {x:GW/2,     title:'02  EXPERIMENTS', body:'Run samples through\nthe synchrotron beamlines', col:0x5278bb, tc:'#153b4d', bg:0xffffff},
-      {x:GW/2+320, title:'03  REPUTATION',  body:'Success earns reputation\nand annual funding',        col:0xe5aa56, tc:'#153b4d', bg:0xffffff},
+      {icon:'doc',  title:'PROPOSALS',   body:'Pick the experiments\nworth your beam time', col:TH.cyan},
+      {icon:'ring', title:'EXPERIMENTS', body:'Prep, align and measure\nsamples on four beamlines', col:BL_HEX[0]},
+      {icon:'star', title:'REPUTATION',  body:'Deliver results to grow\nyour reputation and grant', col:TH.amber},
     ];
-    FLOW.forEach(f => {
-      this._o(this.add.rectangle(f.x, 322, 260, 126, f.bg).setStrokeStyle(1, 0xd8e4e7));
-      this._o(this.add.rectangle(f.x, 261, 260, 4, f.col));
-      this._o(this.add.text(f.x, 289, f.title, {font:'bold 15px Arial', color:f.tc, letterSpacing:2}).setOrigin(0.5));
-      this._o(this.add.text(f.x, 326, f.body,  {font:'15px Arial', color:'#526b78', align:'center', lineSpacing:8}).setOrigin(0.5));
+    const cw = Math.min(280, (GW - 160) / 3), gap = 34, cy = 40 + 530 * k, ch = 132 * Math.max(0.85, k);
+    const cards = [];
+    FLOW.forEach((f, i) => {
+      const x = GW/2 + (i - 1) * (cw + gap);
+      const p = this._o(TBFUI.panel(this, x - cw/2, cy - ch/2, cw, ch, {accent:f.col}));
+      const ig = this._o(this.add.graphics());
+      ig.fillStyle(f.col, 0.14); ig.fillCircle(x, cy - ch/2 + 34, 20);
+      TBFIcon.draw(ig, f.icon, x, cy - ch/2 + 34, 20, f.col);
+      const n = this._o(this.add.text(x - cw/2 + 14, cy - ch/2 + 14, `0${i+1}`, {font:fD(12, 700), color:TH.ink3}));
+      const t = this._o(this.add.text(x, cy - ch/2 + 70, f.title, {font:fD(16, 700), color:TH.ink, letterSpacing:3}).setOrigin(0.5));
+      const b = this._o(this.add.text(x, cy - ch/2 + 102, f.body, {font:fB(13), color:TH.ink2, align:'center', lineSpacing:4}).setOrigin(0.5));
+      cards.push(p, ig, n, t, b);
+      if (i < 2) {
+        const ag = this._o(this.add.graphics());
+        const ax = x + cw/2 + gap/2;
+        ag.fillStyle(TH.lineHi, 1); ag.fillTriangle(ax - 5, cy - 8, ax + 6, cy, ax - 5, cy + 8);
+      }
     });
-    this._o(this.add.text(GW/2-160, 320, '→', {font:'bold 32px Arial', color:'#3a5a7a'}).setOrigin(0.5));
-    this._o(this.add.text(GW/2+160, 320, '→', {font:'bold 32px Arial', color:'#3a5a7a'}).setOrigin(0.5));
+    TBFFx.stagger(this, cards, { delay: 25 });
 
-    // Year structure panel
-    this._o(this.add.rectangle(GW/2, 480, 800, 100, 0x173247).setStrokeStyle(1, 0x376072));
-    this._o(this.add.text(GW/2, 455, 'YEAR STRUCTURE',
-      {font:'bold 15px Arial', color:'#7bd7cc', letterSpacing:2}).setOrigin(0.5));
-    this._o(this.add.text(GW/2, 485,
-      '3 proposal cycles per year  •  Each cycle ≈ 3 minutes of real time\n' +
-      'Complete proposals to earn reputation  •  Reputation grows your annual grant',
-      {font:'15px Arial', color:'#e9f4f4', align:'center', lineSpacing:8}).setOrigin(0.5));
-
-    this._o(this.add.text(GW/2, GH-62,
-      'Press [→] or NEXT to continue  •  [SPACE] or [ENTER] to advance',
-      {font:'bold 14px Arial', color:'#3a5a7a', align:'center'}).setOrigin(0.5));
+    const yy = 40 + 672 * k;
+    this._o(TBFUI.panel(this, GW/2 - 400, yy - 28, 800, 56, {fill:TH.bg1, stroke:TH.line, shadow:false}));
+    this._o(this.add.text(GW/2, yy,
+      '3 proposal cycles per year   ·   each cycle ≈ 3 minutes   ·   reputation grows your annual grant',
+      {font:fD(13, 600), color:TH.ink2, letterSpacing:1}).setOrigin(0.5));
   }
 
   // ── Page 1: Sample Workflow ───────────────────────────────────
   _page1() {
     this._bg();
-    this._header('RUNNING AN EXPERIMENT', 'THE SAMPLE WORKFLOW — 4 STEPS');
+    this._header('RUNNING AN EXPERIMENT', 'THE SAMPLE WORKFLOW · 4 STEPS');
 
     const STEPS = [
-      {num:'1', name:'USER NPC',           col:0x1a6aaa, tc:'#062a6a', bg:0xe6f0fa,
-       desc:'Walk up to a researcher and press [SPACE] to collect their raw sample.'},
-      {num:'2', name:'WET LAB / DRY LAB',  col:0x1a8a4a, tc:'#064a1a', bg:0xe6f5ea,
-       desc:'Go to the correct lab (🧪 Wet or 🔩 Dry). Deposit with [SPACE]. Auto-preps. Pick up once ready.'},
-      {num:'3', name:'BEAMLINE HUTCH',     col:0xa34600, tc:'#5a2000', bg:0xfcf0e6,
-       desc:'Press [SPACE] to start experiment setup, then stay near the hutch while the bar fills.'},
-      {num:'4', name:'CONTROL ROOM',       col:0x1a7a8a, tc:'#064a5a', bg:0xe6f4f6,
-       desc:'Deposit the prepped sample [SPACE]. Auto-scan runs. Collect the result when done!'},
+      {icon:'user',    name:'COLLECT FROM THE USER',  col:JOB_HEX[0],
+       desc:'Walk up to a visiting researcher and press SPACE to collect their raw sample.'},
+      {icon:'flask',   name:'PREP IN THE WET OR DRY LAB', col:TH.wet,
+       desc:'Each sample needs the right lab, shown on its tag. Deposit it with SPACE, stay while it preps, then pick it up.'},
+      {icon:'trefoil', name:'SET UP IN THE BEAMLINE HUTCH', col:TH.amber,
+       desc:'At the hutch for the sample\'s technique, press SPACE and stay nearby while the setup bar fills.'},
+      {icon:'monitor', name:'MEASURE IN THE CONTROL ROOM', col:TH.cyan,
+       desc:'Start the scan from the control room next door, stay while data is acquired, then collect the result.'},
     ];
 
-    const SY = 110, SH = 90, GAP = 12;
+    const k = this._k();
+    const SH = 92 * Math.max(0.78, k), GAP = 14 * k, W = Math.min(980, GW - 120);
+    // Centre the steps and the note between the header and the nav bar.
+    const blockH = 4 * (SH + GAP) + 46;
+    const SY = 68 + Math.max(22 + 10 * k, (GH - 64 - 68 - blockH) / 2);
+    const objs = [];
     STEPS.forEach((s, i) => {
       const y  = SY + i * (SH + GAP);
       const cy = y + SH / 2;
-      // Card background
-      this._o(this.add.rectangle(GW/2, cy, 960, SH, s.bg).setStrokeStyle(2, s.col, 0.5));
-      // Left accent bar
-      this._o(this.add.rectangle(GW/2 - 470, cy, 8, SH - 12, s.col));
-      // Step circle + number
-      this._o(this.add.circle(GW/2 - 410, cy, 22, s.col));
-      this._o(this.add.text(GW/2 - 410, cy, s.num, {font:'bold 18px Arial', color:'#ffffff'}).setOrigin(0.5));
-      // Station name + description
-      this._o(this.add.text(GW/2 - 360, cy - 14, s.name, {font:'bold 18px Arial', color:s.tc}));
-      this._o(this.add.text(GW/2 - 360, cy + 10,  s.desc, {font:'15px Arial',      color:'#2a3a5a', wordWrap:{width:820}}));
-      // Connector arrow between steps
+      const x0 = GW/2 - W/2;
+      objs.push(this._o(TBFUI.panel(this, x0, y, W, SH, {fill:TH.bg2})));
+      const g = this._o(this.add.graphics());
+      g.fillStyle(s.col, 1); g.fillRoundedRect(x0, y, 5, SH, 2);
+      g.fillStyle(s.col, 0.14); g.fillCircle(x0 + 62, cy, 28);
+      g.lineStyle(1.5, s.col, 0.7); g.strokeCircle(x0 + 62, cy, 28);
+      TBFIcon.draw(g, s.icon, x0 + 62, cy, 26, s.col);
+      objs.push(g);
+      objs.push(this._o(this.add.text(x0 + 112, cy - 16, `STEP ${i+1}`, {font:fD(11, 700), color:hexS(s.col), letterSpacing:3}).setOrigin(0, 0.5)));
+      objs.push(this._o(this.add.text(x0 + 112, cy + 2, s.name, {font:fD(18, 700), color:TH.ink, letterSpacing:1}).setOrigin(0, 0.5)));
+      objs.push(this._o(this.add.text(x0 + 112, cy + 24, s.desc, {font:fB(14), color:TH.ink2, wordWrap:{width:W - 140}}).setOrigin(0, 0.5)));
       if (i < STEPS.length - 1) {
-        this._o(this.add.text(GW/2 - 410, y + SH + GAP / 2, '↓',
-          {font:'bold 18px Arial', color:'#3a6a8a'}).setOrigin(0.5));
+        const ag = this._o(this.add.graphics());
+        ag.fillStyle(TH.lineHi, 1);
+        ag.fillTriangle(x0 + 55, y + SH + GAP/2 - 3, x0 + 69, y + SH + GAP/2 - 3, x0 + 62, y + SH + GAP/2 + 4);
       }
     });
+    TBFFx.stagger(this, objs, { delay: 18 });
 
-    const noteY = Math.min(GH - 64, SY + 4 * (SH + GAP) + 20);
-    this._o(this.add.rectangle(GW/2, noteY, 800, 36, 0xd0e0f0).setStrokeStyle(2, 0x8ab4d8));
+    const noteY = Math.min(GH - 74, SY + 4 * (SH + GAP) + 26);
+    this._o(TBFUI.panel(this, GW/2 - 360, noteY - 20, 720, 40, {fill:TH.bg1, shadow:false}));
     this._o(this.add.text(GW/2, noteY,
-      'Carry up to 3 samples at once  •  Up to 3 proposals run simultaneously',
-      {font:'bold 15px Arial', color:'#062a6a', align:'center'}).setOrigin(0.5));
+      'Carry up to 3 samples at once   ·   Up to 3 proposals run at the same time',
+      {font:fD(14, 600), color:TH.ink2, letterSpacing:1}).setOrigin(0.5));
   }
 
   // ── Page 2: Controls + Tips + Start ──────────────────────────
   _page2() {
     this._bg();
-    this._header('READY TO BEGIN', 'CONTROLS & TIPS');
+    this._header('READY TO BEGIN', 'CONTROLS & FIELD NOTES');
+    const k = this._k();
+    const colW = Math.min(460, (GW - 140) / 2);
+    // Centre the two columns between the header and the start button.
+    const listH = 30 + 4 * 66 * Math.max(0.82, k);
+    const btnTop = GH - 118 * Math.max(0.85, k) - 40;
+    const top = 68 + Math.max(36 + 6 * k, (btnTop - 68 - listH) / 2);
+    const leftX = GW/2 - colW - 20, rightX = GW/2 + 20;
 
-    // Left column — Controls
-    const leftX = GW/2 - 240;
-    this._o(this.add.text(leftX - 200, 110, 'CONTROLS', {font:'bold 18px Arial', color:'#062a6a', letterSpacing:2}));
+    this._o(this.add.text(leftX, top, 'CONTROLS', {font:fD(14, 700), color:TH.cyanS, letterSpacing:3}));
     const CTRL = [
-      ['WASD / ↑↓←→', 'Move scientist'],
-      ['[SPACE]',     'Pick up / Deposit /\nInteract'],
-      ['[SPACE]',     'Use Beamline Hutch\n(stay nearby to finish)'],
-      ['[ESC]',       'Pause game'],
+      [['W','A','S','D'], 'Move around the facility'],
+      [['SPACE'],         'Pick up, deposit, start and collect'],
+      [['ESC'],           'Pause, or save and quit'],
+      [['M'],             'Sound on or off'],
     ];
-    CTRL.forEach(([key, desc], i) => {
-      const y = 150 + i * 68;
-      this._o(this.add.rectangle(leftX, y + 16, 440, 60, 0xffffff, 0.9).setStrokeStyle(2, 0xddeeff));
-      this._o(this.add.text(leftX - 200, y - 4,  key,  {font:'bold 16px Arial', color:'#1a5a9a'}));
-      this._o(this.add.text(leftX - 20,  y - 4, desc, {font:'15px Arial',      color:'#2a3a5a', lineSpacing:6}));
+    const rowH = 56 * Math.max(0.82, k);
+    CTRL.forEach(([keys, desc], i) => {
+      const y = top + 30 + i * rowH;
+      this._o(TBFUI.panel(this, leftX, y, colW, rowH - 10, {fill:TH.bg2, shadow:false}));
+      let kx = leftX + 18;
+      keys.forEach(key => {
+        const cap = this._o(TBFUI.keycap(this, 0, y + (rowH - 10) / 2, key, {size:12}));
+        const cw = cap.width || (key.length * 9 + 14);
+        cap.setX(kx + cw / 2); kx += cw + 6;
+      });
+      this._o(this.add.text(leftX + 150, y + (rowH - 10) / 2, desc, {font:fB(14), color:TH.ink}).setOrigin(0, 0.5));
     });
 
-    // Right column — Tips
-    const rightX = GW/2 + 240;
-    this._o(this.add.text(rightX - 200, 110, 'GOOD TO KNOW', {font:'bold 18px Arial', color:'#062a6a', letterSpacing:2}));
+    this._o(this.add.text(rightX, top, 'GOOD TO KNOW', {font:fD(14, 700), color:TH.amberS, letterSpacing:3}));
     const TIPS = [
-      "Don't overcommit! Unfinished proposals\ncause reputation penalties at cycle end.",
-      "Prep Table and Scan Console actions\npause if you walk away from the station.",
-      "Reputation unlocks bigger annual funding\ngrants. Spend funding on lab upgrades.",
-      "The synchrotron ring degrades each cycle.\nKeep health above 60% or get penalties.",
+      ['warn',  "Don't overcommit. Unfinished proposals cost reputation when the cycle ends."],
+      ['user',  'Stations only work while someone stands at them, until you hire help.'],
+      ['coin',  'Reputation grows your annual grant. Spend it on upgrades between cycles.'],
+      ['ring',  'The storage ring decays every cycle. Keep stability above 60%.'],
     ];
-    TIPS.forEach((tip, i) => {
-      const y = 150 + i * 70;
-      this._o(this.add.rectangle(rightX, y + 16, 480, 62, 0xffffff).setStrokeStyle(1, 0xd5e2e5));
-      this._o(this.add.text(rightX - 220, y - 8, tip, {font:'15px Arial', color:'#365469', lineSpacing:5}));
+    const tipH = 66 * Math.max(0.82, k);
+    TIPS.forEach(([icon, tip], i) => {
+      const y = top + 30 + i * tipH;
+      this._o(TBFUI.panel(this, rightX, y, colW, tipH - 10, {fill:TH.bg2, shadow:false}));
+      const g = this._o(this.add.graphics());
+      TBFIcon.draw(g, icon, rightX + 26, y + (tipH - 10) / 2, 18, TH.amber);
+      this._o(this.add.text(rightX + 50, y + (tipH - 10) / 2, tip, {font:fB(14), color:TH.ink, wordWrap:{width:colW - 66}, lineSpacing:3}).setOrigin(0, 0.5));
     });
 
     // START GAME / CONTINUE button
-    const bx = GW / 2, by = GH - 110;
+    const bx = GW / 2, by = GH - 118 * Math.max(0.85, k);
     const save = loadGame();
+    const mkBtn = (label, fn) => {
+      const glow = this._o(this.add.rectangle(bx, by, 340, 60, TH.cyan, 0.16));
+      this.tweens.add({ targets: glow, scaleX: 1.06, scaleY: 1.25, alpha: 0.04, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const bg = this._o(this.add.rectangle(bx, by, 320, 54, TH.cyan).setStrokeStyle(2, TH.beam));
+      const tx = this._o(this.add.text(bx, by, label, {font:fD(20, 700), color:'#04131f', letterSpacing:4}).setOrigin(0.5));
+      bg.setInteractive({useHandCursor:true});
+      TBFUI.hover(bg, TH.cyan, 0x8fe3ff, { txt: tx });
+      bg.on('pointerdown', () => { TBFSfx.play('start'); fn(); });
+      return bg;
+    };
     if (save) {
-      // Continue saved game (primary)
-      const cbg = this._o(this.add.rectangle(bx, by, 320, 56, 0x0a7a44).setStrokeStyle(3, 0x2aaa66));
-      const ctx = this._o(this.add.text(bx, by, 'CONTINUE  ▶',
-        {font:'bold 20px Arial', color:'#ffffff', letterSpacing:3}).setOrigin(0.5));
-      cbg.setInteractive({useHandCursor:true});
-      cbg.on('pointerover',  () => cbg.setFillStyle(0x0a9a55));
-      cbg.on('pointerout',   () => cbg.setFillStyle(0x0a7a44));
-      cbg.on('pointerdown',  () => this._continueGame());
-      ctx.setInteractive({useHandCursor:true});
-      ctx.on('pointerdown',  () => this._continueGame());
-      // Save summary
+      mkBtn('CONTINUE  ›', () => this._continueGame());
       const genNum  = getGeneration(save.year || 1);
       const genName = GENERATION_DATA[genNum - 1].name;
-      this._o(this.add.text(bx, by + 40,
-        `Year ${save.year}  ·  Cycle ${save.cycleInYear}/3  ·  ${genName}  ·  ⭐ ${save.reputation}`,
-        {font:'bold 13px Arial', color:'#2a6a46', align:'center'}).setOrigin(0.5));
-      // New game link
-      const ng = this._o(this.add.text(bx, by + 65, '[ new game — erase save ]',
-        {font:'bold 13px Arial', color:'#4a6070'}).setOrigin(0.5));
+      this._o(this.add.text(bx, by + 44,
+        `Year ${save.year}  ·  Cycle ${save.cycleInYear}/3  ·  ${genName}  ·  ★ ${save.reputation}`,
+        {font:fD(13, 600), color:TH.ink2, align:'center'}).setOrigin(0.5));
+      const ng = this._o(this.add.text(bx, by + 70, 'New game (erases save)',
+        {font:fB(13, 500), color:TH.ink3}).setOrigin(0.5));
       ng.setInteractive({useHandCursor:true});
-      ng.on('pointerover', () => ng.setStyle({color:'#cc5544'}));
-      ng.on('pointerout',  () => ng.setStyle({color:'#4a6070'}));
+      ng.on('pointerover', () => ng.setStyle({color:TH.redS}));
+      ng.on('pointerout',  () => ng.setStyle({color:TH.ink3}));
       ng.on('pointerdown', () => this._startGame());
     } else {
-      // Fresh start
-      const bbg = this._o(this.add.rectangle(bx, by, 320, 56, 0x0d3a8a).setStrokeStyle(3, 0x4a8add));
-      const btx = this._o(this.add.text(bx, by, 'START GAME  ▶',
-        {font:'bold 20px Arial', color:'#ffffff', letterSpacing:3}).setOrigin(0.5));
-      bbg.setInteractive({useHandCursor:true});
-      bbg.on('pointerover',  () => bbg.setFillStyle(0x1a5aaa));
-      bbg.on('pointerout',   () => bbg.setFillStyle(0x0d3a8a));
-      bbg.on('pointerdown',  () => this._startGame());
-      btx.setInteractive({useHandCursor:true});
-      btx.on('pointerdown',  () => this._startGame());
+      mkBtn('START GAME  ›', () => this._startGame());
     }
   }
 
   // ── Navigation bar ────────────────────────────────────────────
   _nav() {
-    const TOTAL = 3, cy = GH - 28;
-    // Page dots
+    const TOTAL = 3, cy = GH - 30;
     for (let i = 0; i < TOTAL; i++) {
-      this._n(this.add.circle(GW/2 + (i - 1) * 24, cy, 5, i === this.page ? 0x0d3a8a : 0xbcccdd));
+      const on = i === this.page;
+      this._n(this.add.rectangle(GW/2 + (i - 1) * 26, cy, on ? 18 : 8, 6, on ? TH.cyan : TH.line));
     }
-    // Prev button
-    if (this.page > 0) {
-      const p = this._n(this.add.text(80, cy, '◀  PREV',
-        {font:'bold 13px Arial', color:'#1a5a9a'}).setOrigin(0.5));
-      p.setInteractive({useHandCursor:true});
-      p.on('pointerdown', () => { this.page--; this._show(); });
-    }
-    // Next button + skip link
+    const navBtn = (x, label, fn) => {
+      const t = this._n(this.add.text(x, cy, label, {font:fD(13, 700), color:TH.ink2, letterSpacing:2}).setOrigin(0.5));
+      t.setInteractive({useHandCursor:true});
+      t.on('pointerover', () => t.setStyle({color:TH.cyanS}));
+      t.on('pointerout',  () => t.setStyle({color:TH.ink2}));
+      t.on('pointerdown', () => { TBFSfx.play('click'); fn(); });
+      return t;
+    };
+    if (this.page > 0) navBtn(90, '‹  BACK', () => { this.page--; this._show(); });
     if (this.page < TOTAL - 1) {
-      const nx = this._n(this.add.text(GW - 80, cy, 'NEXT  ▶',
-        {font:'bold 13px Arial', color:'#1a5a9a'}).setOrigin(0.5));
-      nx.setInteractive({useHandCursor:true});
-      nx.on('pointerdown', () => { this.page++; this._show(); });
-
-      const sk = this._n(this.add.text(GW - 80, cy - 32, '[ SKIP INTRO ]',
-        {font:'bold 12px Arial', color:'#aa3322'}).setOrigin(0.5));
-      sk.setInteractive({useHandCursor:true});
-      sk.on('pointerover', () => sk.setStyle({color:'#ff2200'}));
-      sk.on('pointerout', () => sk.setStyle({color:'#aa3322'}));
-      sk.on('pointerdown', () => this._startGame());
+      navBtn(GW - 90, 'NEXT  ›', () => { this.page++; this._show(); });
+      const sk = navBtn(GW - 90, 'SKIP INTRO', () => this._startGame());
+      sk.setY(cy - 30).setStyle({font:fD(11, 600), color:TH.ink3});
+      sk.on('pointerout', () => sk.setStyle({color:TH.ink3}));
+      this._n(this.add.text(GW/2, cy - 26, 'SPACE / ENTER to continue',
+        {font:fD(11, 600), color:TH.ink3, letterSpacing:2}).setOrigin(0.5));
     }
     // Keyboard navigation
     this.input.keyboard.off('keydown-RIGHT');
@@ -432,6 +466,7 @@ class GameScene extends Phaser.Scene {
     this.RING_RAD = 190;   // Central storage ring radius
     this.PREP_RAD = 275;   // Prep room outer radius
 
+    TBFFx.enter(this);
     this.buildFloor();
     this.buildLayout();
     this.buildStationGfx();
@@ -473,23 +508,24 @@ class GameScene extends Phaser.Scene {
 
   buildPauseOverlay() {
     const cx = this.PLAY_W / 2, cy = this.HUD_H + (GH - this.HUD_H) / 2;
-    this.pauseOverlay = this.add.rectangle(cx, cy, this.PLAY_W, GH - this.HUD_H, 0x000022)
+    this.pauseOverlay = this.add.rectangle(cx, cy, this.PLAY_W, GH - this.HUD_H, 0x02070c)
       .setAlpha(0).setDepth(50);
-    this.pauseTxt = this.add.text(cx, cy - 40, 'PAUSED',
-      {font:'bold 48px Arial', color:'#ffffff', letterSpacing:6})
+    this.pausePanel = TBFUI.panel(this, cx - 190, cy - 92, 380, 196, {fill:TH.bg2, accent:TH.cyan, depth:50.5}).setAlpha(0);
+    this.pauseTxt = this.add.text(cx, cy - 46, 'PAUSED',
+      {font:fD(44, 700), color:TH.ink, letterSpacing:8})
       .setOrigin(0.5).setAlpha(0).setDepth(51);
-    this.pauseHint = this.add.text(cx, cy + 10, 'press ESC to resume',
-      {font:'16px Arial', color:'#aaccee', letterSpacing:2})
+    this.pauseHint = this.add.text(cx, cy + 4, 'ESC or SPACE to resume   ·   M to toggle sound',
+      {font:fD(12, 600), color:TH.ink2, letterSpacing:1})
       .setOrigin(0.5).setAlpha(0).setDepth(51);
 
     // Save & Quit button
-    const sqBg = this.add.rectangle(cx, cy + 56, 240, 36, 0x1a3a6a)
-      .setStrokeStyle(1, 0x4a7ab0).setAlpha(0).setDepth(51).setInteractive({ useHandCursor: true });
-    const sqTxt = this.add.text(cx, cy + 56, '💾  Save & Quit to Menu',
-      {font:'14px Arial', color:'#aaccff'})
+    const sqBg = this.add.rectangle(cx, cy + 54, 240, 40, TH.bg3)
+      .setStrokeStyle(1, TH.lineHi).setAlpha(0).setDepth(51).setInteractive({ useHandCursor: true });
+    const sqTxt = this.add.text(cx, cy + 54, 'SAVE & QUIT TO MENU',
+      {font:fD(14, 700), color:TH.ink, letterSpacing:2})
       .setOrigin(0.5).setAlpha(0).setDepth(52);
-    sqBg.on('pointerover',  () => sqBg.setFillStyle(0x2a5a9a));
-    sqBg.on('pointerout',   () => sqBg.setFillStyle(0x1a3a6a));
+    sqBg.on('pointerover',  () => sqBg.setFillStyle(TH.bg4));
+    sqBg.on('pointerout',   () => sqBg.setFillStyle(TH.bg3));
     sqBg.on('pointerdown',  () => this._saveAndQuit());
 
     sqBg.disableInteractive();
@@ -504,7 +540,8 @@ class GameScene extends Phaser.Scene {
     if (window.coop?.blocked) return;
     this.gamePaused = !this.gamePaused;
     const a = this.gamePaused ? 1 : 0;
-    this.pauseOverlay.setAlpha(this.gamePaused ? 0.5 : 0);
+    this.pauseOverlay.setAlpha(this.gamePaused ? 0.72 : 0);
+    this.pausePanel.setAlpha(a);
     this.pauseTxt.setAlpha(a);
     this.pauseHint.setAlpha(a);
     this.pauseSaveBtn.setAlpha(a);
@@ -528,24 +565,24 @@ class GameScene extends Phaser.Scene {
   }
 
   buildBeamDumpOverlay() {
-    // Beam dump: compact top banner just below HUD, no mid-screen overlay
-    const bannerY = this.HUD_H + 14;
-    this.dumpBanner = this.add.rectangle(GW/2, bannerY, GW, 24, 0x330000, 0.92)
-      .setOrigin(0.5).setAlpha(0).setDepth(31);
+    // Beam dump: hazard banner just below the HUD, no mid-screen overlay
+    const bannerY = this.HUD_H + 16;
+    this.dumpBanner = this.add.rectangle(GW/2, bannerY, GW, 28, 0x3a0b0f, 0.94)
+      .setOrigin(0.5).setAlpha(0).setDepth(31).setStrokeStyle(1, TH.red, 0.9);
 
-    this.dumpTitle = this.add.text(GW/2 - 80, bannerY, '⚡ BEAM DUMP',
-      {font:'bold 13px Arial', color:'#ff6666', letterSpacing:2})
+    this.dumpTitle = this.add.text(GW/2 - 150, bannerY, 'BEAM DUMP',
+      {font:fD(14, 700), color:TH.redS, letterSpacing:4})
       .setOrigin(0.5).setAlpha(0).setDepth(32);
 
     this.dumpCountdown = this.add.text(GW/2 + 60, bannerY, '',
-      {font:'bold 13px Arial', color:'#ffeeaa'})
+      {font:fD(13, 600), color:'#ffd9a0', letterSpacing:1})
       .setOrigin(0.5).setAlpha(0).setDepth(32);
 
     this.dumpSub = this.add.text(GW/2 - 10, bannerY + 0, '',  // unused but kept for showDumpOverlay compat
-      {font:'12px Arial', color:'#ffcccc'}).setAlpha(0).setDepth(32);
+      {font:fB(12), color:'#ffcccc'}).setAlpha(0).setDepth(32);
 
     // Subtle HUD tint only — no dimmer over the play field
-    this.dumpHudStripe = this.add.rectangle(GW/2, this.HUD_H/2, GW, this.HUD_H, 0xff4400, 0.12)
+    this.dumpHudStripe = this.add.rectangle(GW/2, this.HUD_H/2, GW, this.HUD_H, TH.red, 0.12)
       .setOrigin(0.5).setAlpha(0).setDepth(14);
 
     // dumpDimmer kept as null so showDumpOverlay doesn't break
@@ -563,6 +600,9 @@ class GameScene extends Phaser.Scene {
     this.beamDumpTimer   = dur;
     this.beamDumpFrozeAt = this.time.now;
     this.showDumpOverlay(true);
+    this.redrawBeam();
+    TBFSfx.play('alarm'); TBFFx.shake(this, 0.006, 260);
+    if (this.dumpBanner.scene) this.tweens.add({ targets: this.dumpTitle, alpha: 0.35, duration: 380, yoyo: true, repeat: Math.max(1, dur * 2) });
     this.flash(`💥 BEAM STOP! ${(dur / 2).toFixed(1)}-day downtime`, '#cc1100');
   }
 
@@ -578,6 +618,7 @@ class GameScene extends Phaser.Scene {
 
   showDumpOverlay(on) {
     const a = on ? 1 : 0;
+    if (!on) this.tweens.killTweensOf(this.dumpTitle);
     if (this.dumpDimmer) this.dumpDimmer.setAlpha(on ? 0.13 : 0);
     this.dumpBanner.setAlpha(a);
     this.dumpTitle.setAlpha(a);
@@ -596,31 +637,68 @@ class GameScene extends Phaser.Scene {
   // ── Permanent floor (never rebuilt) ──────────────────────
   buildFloor() {
     const g = this.add.graphics();
-    g.fillStyle(C.hudBg);  g.fillRect(0,0,GW,this.HUD_H);
-    g.lineStyle(1,C.wall); g.lineBetween(0,this.HUD_H,GW,this.HUD_H);
-    g.fillStyle(C.jobsBg);  g.fillRect(GW-this.JOBS_W,this.HUD_H,this.JOBS_W,GH-this.HUD_H);
-    g.lineStyle(1,C.wall);  g.lineBetween(GW-this.JOBS_W,this.HUD_H,GW-this.JOBS_W,GH);
-    g.fillStyle(0xe2eae8); g.fillRect(0, this.HUD_H, this.PLAY_W, GH - this.HUD_H);
+    const top = this.HUD_H, W = this.PLAY_W;
+    // Experimental hall: deep slate with a soft glow under the ring and a blueprint grid.
+    g.fillStyle(TH.bg0); g.fillRect(0, top, W, GH - top);
+    for (let i = 8; i >= 1; i--) { g.fillStyle(0x1a4566, 0.04); g.fillCircle(this.CX, this.CY, this.PREP_RAD * 0.35 * i); }
+    g.lineStyle(1, 0x2a5578, 0.12);
+    for (let x = 0; x < W; x += 32) g.lineBetween(x, top, x, GH);
+    for (let y = top; y < GH; y += 32) g.lineBetween(0, y, W, y);
+    g.lineStyle(1, 0x2a5578, 0.2);
+    for (let x = 0; x < W; x += 160) g.lineBetween(x, top, x, GH);
+    for (let y = top; y < GH; y += 160) g.lineBetween(0, y, W, y);
+    // Jobs panel
+    g.fillStyle(C.jobsBg); g.fillRect(GW - this.JOBS_W, top, this.JOBS_W, GH - top);
+    g.fillStyle(0x000000, 0.25); g.fillRect(GW - this.JOBS_W - 8, top, 8, GH - top);
+    g.lineStyle(1, TH.line); g.lineBetween(GW - this.JOBS_W, top, GW - this.JOBS_W, GH);
+    // HUD bar sits above the floor art.
+    const h = this.add.graphics().setDepth(14);
+    h.fillStyle(C.hudBg, 1); h.fillRect(0, 0, GW, top);
+    h.fillStyle(0x000000, 0.3); h.fillRect(0, top, GW, 6);
+    h.fillStyle(TH.cyan, 0.85); h.fillRect(0, top - 2, GW, 2);
   }
+
+  // Filled rotated rectangle (rooms and magnets).
+  _fillRot(g, cx, cy, w, h, rad) { g.fillPoints(tbfRotRect(cx, cy, w, h, rad), true); }
+  _strokeRot(g, cx, cy, w, h, rad) { g.strokePoints(tbfRotRect(cx, cy, w, h, rad), true); }
 
   // ── Board graphics (rebuilt when sliders change) ──────────
   buildLayout() {
     this.boardGroup = this.boardGroup || [];
     const bg = obj => { this.boardGroup.push(obj); return obj; };
+    const CX = this.CX, CY = this.CY, RR = this.RING_RAD, PR = this.PREP_RAD;
 
-    // Prep room circle
+    // Experimental hall floor
     const g = bg(this.add.graphics());
-    g.fillStyle(C.prepRoom);
-    g.fillCircle(this.CX, this.CY, this.PREP_RAD);
+    g.fillStyle(0x000000, 0.4); g.fillCircle(CX + 4, CY + 9, PR + 4);
+    g.fillStyle(C.prepRoom); g.fillCircle(CX, CY, PR);
+    g.lineStyle(1, 0x1f3e57, 0.7);
+    for (let r = RR + 30; r < PR - 4; r += 26) g.strokeCircle(CX, CY, r);
+    for (let i = 0; i < 36; i++) {
+      const a = i * Math.PI / 18, c = Math.cos(a), sn = Math.sin(a);
+      g.lineBetween(CX + c * (RR + 4), CY + sn * (RR + 4), CX + c * PR, CY + sn * PR);
+    }
+    // Yellow safety walkway line around the shielding.
+    g.lineStyle(2, TH.amber, 0.45);
+    for (let i = 0; i < 90; i += 2) {
+      const a0 = i * Math.PI / 45;
+      g.beginPath(); g.arc(CX, CY, RR + 12, a0, a0 + Math.PI / 45 * 0.9); g.strokePath();
+    }
 
     this.beamlineAngles = [45, 135, 225, 315].map(a => a + (this.beamlineRotOffset || 0));
     const ctrlLen = 60, ctrlWid = 76;
     const hutchLen = 60, hutchWid = 76;
     this.roomGeo = [];
 
+    // Beam pipes run under the rooms, from the ring out to each hutch.
+    const pipes = bg(this.add.graphics().setDepth(2));
+    this.rayG = bg(this.add.graphics().setDepth(2));
+    const rooms = bg(this.add.graphics().setDepth(3));
+    const deco  = bg(this.add.graphics().setDepth(4));
+
     this.beamlineAngles.forEach((deg, idx) => {
       const rad = Phaser.Math.DegToRad(deg);
-      
+
       // Sink slightly to ensure visual corners don't detach from the circle
       const dist = this.PREP_RAD + Math.max(ctrlLen, hutchLen)/2 - 10;
       const baseX = this.CX + Math.cos(rad) * dist;
@@ -636,75 +714,138 @@ class GameScene extends Phaser.Scene {
       const x2 = baseX + tX * shiftDist;
       const y2 = baseY + tY * shiftDist;
 
-      bg(this.add.rectangle(x1, y1, ctrlLen, ctrlWid, C.prepRoom).setRotation(rad).setDepth(3));
-      
+      // Beam pipe from the ring (leaving almost tangentially) to the hutch.
+      const sa = rad - Phaser.Math.DegToRad(28);
+      const sx = CX + Math.cos(sa) * (RR - 11), sy = CY + Math.sin(sa) * (RR - 11);
+      pipes.lineStyle(6, 0x0a1520, 1); pipes.lineBetween(sx, sy, x2, y2);
+      pipes.lineStyle(2, 0x3b566c, 1); pipes.lineBetween(sx, sy, x2, y2);
+      this.beamPipes = this.beamPipes || [];
+      this.beamPipes[idx] = { sx, sy, ex: x2, ey: y2 };
+
+      // Control room: lit consoles.
+      rooms.fillStyle(0x000000, 0.4); this._fillRot(rooms, x1 + 3, y1 + 6, ctrlLen, ctrlWid, rad);
+      rooms.fillStyle(0x163450, 1); this._fillRot(rooms, x1, y1, ctrlLen, ctrlWid, rad);
+      rooms.fillStyle(0x1d4466, 1); this._fillRot(rooms, x1, y1, ctrlLen - 10, ctrlWid - 10, rad);
+      rooms.lineStyle(2, TH.cyan, 0.55); this._strokeRot(rooms, x1, y1, ctrlLen, ctrlWid, rad);
+
+      // Hutch: radiation enclosure with an amber interlock border.
+      rooms.fillStyle(0x000000, 0.4); this._fillRot(rooms, x2 + 3, y2 + 6, hutchLen, hutchWid, rad);
+      rooms.fillStyle(TH.amber, 0.9); this._fillRot(rooms, x2, y2, hutchLen, hutchWid, rad);
+      rooms.fillStyle(0x1a1d22, 1); this._fillRot(rooms, x2, y2, hutchLen - 8, hutchWid - 8, rad);
+      rooms.fillStyle(0x222a33, 1); this._fillRot(rooms, x2, y2, hutchLen - 16, hutchWid - 16, rad);
+      // Hazard chevrons on the inner edge corners.
+      const hc = tbfRotRect(x2, y2, hutchLen - 8, hutchWid - 8, rad);
+      rooms.fillStyle(0x1a1d22, 1);
+      for (const c of hc) rooms.fillCircle(c.x, c.y, 3);
+
       // Calculate a corner offset relative to the room's rotation
-      const lX = 14, lY = -22; 
+      const lX = 14, lY = -22;
       const oX = lX * Math.cos(rad) - lY * Math.sin(rad);
       const oY = lX * Math.sin(rad) + lY * Math.cos(rad);
-      
-      bg(this.add.text(x1 + oX, y1 + oY, '💻', {font:'16px Arial', alpha:0.45}).setOrigin(0.5).setDepth(4));
-      
-      bg(this.add.rectangle(x2, y2, hutchLen, hutchWid, C.hutch).setRotation(rad).setDepth(3));
-      bg(this.add.text(x2 + oX, y2 + oY, '🔬', {font:'16px Arial', alpha:0.45}).setOrigin(0.5).setDepth(4));
+      TBFIcon.draw(deco, 'monitor', x1 + oX, y1 + oY, 15, TH.cyan, 0.7);
+      TBFIcon.draw(deco, 'trefoil', x2 + oX, y2 + oY, 15, TH.amber, 0.75);
 
       this.roomGeo.push(
         { key: `meas_${idx}`, cx: x1, cy: y1, w: ctrlLen, h: ctrlWid, rad },
         { key: `exp_setup_${idx}`, cx: x2, cy: y2, w: hutchLen, h: hutchWid, rad }
       );
 
-      // BL number sits radially outside the center of the pair
+      // BL badge sits radially outside the center of the pair
       const lbldist1 = Math.max(ctrlLen, hutchLen) / 2 + 30;
       const lblX1 = baseX + Math.cos(rad) * lbldist1;
       const lblY1 = baseY + Math.sin(rad) * lbldist1;
+      const chip = bg(this.add.graphics().setDepth(6));
+      chip.fillStyle(0x000000, 0.4); chip.fillRoundedRect(lblX1 - 30, lblY1 - 11, 62, 26, 7);
+      chip.fillStyle(BL_HEX[idx], 1); chip.fillRoundedRect(lblX1 - 31, lblY1 - 13, 62, 26, 7);
       bg(this.add.text(lblX1, lblY1, `BL-${idx+1}`,
-        {font:'bold 24px Arial',color:BL_TXT[idx],stroke:'#ffffff',strokeThickness:2,letterSpacing:1}).setOrigin(0.5).setDepth(6));
-      
+        {font:fD(16, 700), color:'#06121c', letterSpacing:1}).setOrigin(0.5).setDepth(6));
+
       // Technique name sits slightly further out
-      const lbldist2 = Math.max(ctrlLen, hutchLen) / 2 + 50;
+      const lbldist2 = Math.max(ctrlLen, hutchLen) / 2 + 52;
       const lblX2 = baseX + Math.cos(rad) * lbldist2;
       const lblY2 = baseY + Math.sin(rad) * lbldist2;
       bg(this.add.text(lblX2, lblY2, this.beamlineTechs[idx],
-        {font:'bold 14px Arial',color:BL_TXT[idx],stroke:'#ffffff',strokeThickness:2,align:'center'}).setOrigin(0.5).setDepth(6));
+        {font:fD(13, 600), color:BL_TXT[idx], stroke:'#07111b', strokeThickness:4, align:'center'}).setOrigin(0.5).setDepth(6));
     });
-
-    const roomOutlineG = bg(this.add.graphics().setDepth(5));
-    roomOutlineG.lineStyle(2, C.wall, 1);
-    const drawEdges = (g, cx, cy, w, h, rad) => {
-      const cos = Math.cos(rad), sin = Math.sin(rad);
-      const c = [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y])=>({
-        x: cx + x*cos - y*sin, y: cy + x*sin + y*cos
-      }));
-      for (let i = 0; i < 4; i++) g.lineBetween(c[i].x, c[i].y, c[(i+1)%4].x, c[(i+1)%4].y);
-    };
-    this.roomGeo.forEach(r => drawEdges(roomOutlineG, r.cx, r.cy, r.w, r.h, r.rad));
 
     this.roomHighlightG = bg(this.add.graphics().setDepth(6));
 
+    // Storage ring: concrete shielding tunnel with magnets, then the inner infield.
     const g2 = bg(this.add.graphics().setDepth(2));
-    g2.lineStyle(4, C.wall);
-    g2.fillStyle(0xd4e7e3);
-    g2.fillCircle(this.CX, this.CY, this.RING_RAD);
-    g2.strokeCircle(this.CX, this.CY, this.RING_RAD);
-    g2.lineStyle(2, C.wall);
-    g2.strokeCircle(this.CX, this.CY, this.PREP_RAD);
+    g2.fillStyle(0x000000, 0.35); g2.fillCircle(CX + 3, CY + 6, RR + 2);
+    g2.fillStyle(0x24323f); g2.fillCircle(CX, CY, RR);
+    g2.fillStyle(0x0d1822); g2.fillCircle(CX, CY, RR - 4);
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16;
+      const mx = CX + Math.cos(a) * (RR - 11), my = CY + Math.sin(a) * (RR - 11);
+      if (i % 2 === 0) { g2.fillStyle(0x2f6fa8, 1); this._fillRot(g2, mx, my, 9, 22, a); }      // dipole
+      else             { g2.fillStyle(0xd9a03a, 0.9); this._fillRot(g2, mx, my, 7, 10, a); }   // quadrupole
+    }
+    g2.fillStyle(0x24323f); g2.fillCircle(CX, CY, RR - 20);
+    g2.fillStyle(0x0b1824); g2.fillCircle(CX, CY, RR - 24);
+    g2.lineStyle(1, 0x1a3247, 0.8);
+    for (let r = 26; r < RR - 30; r += 22) g2.strokeCircle(CX, CY, r);
+    g2.lineBetween(CX - RR + 30, CY, CX + RR - 30, CY); g2.lineBetween(CX, CY - RR + 30, CX, CY + RR - 30);
+    g2.lineStyle(2, TH.lineHi, 0.9); g2.strokeCircle(CX, CY, RR);
+    g2.lineStyle(3, C.wall, 1); g2.strokeCircle(CX, CY, PR);
+    g2.lineStyle(1, 0x5f8fb0, 0.35); g2.strokeCircle(CX, CY, PR - 5);
 
-    bg(this.add.text(this.CX, this.CY, 'STORAGE RING',
-      {font:'bold 15px Arial',color:'#3a5060',letterSpacing:2}).setOrigin(0.5));
+    bg(this.add.text(CX, CY - 26, 'STORAGE RING',
+      {font:fD(12, 700), color:TH.ink3, letterSpacing:4}).setOrigin(0.5));
+    this.ringCenterTxt = bg(this.add.text(CX, CY + 2, '', {font:fD(34, 700), color:TH.ink}).setOrigin(0.5));
+    this.ringCenterSub = bg(this.add.text(CX, CY + 28, 'STABILITY', {font:fD(10, 600), color:TH.ink3, letterSpacing:3}).setOrigin(0.5));
 
-    this.beamGfx = bg(this.add.graphics());
+    this.beamGfx = bg(this.add.graphics().setDepth(2));
+    this.bunchG  = bg(this.add.graphics().setDepth(2));
     this.redrawBeam();
   }
 
   redrawBeam() {
     this.beamGfx.clear();
-    // Glowing beam inside the inner ring
+    const r = this.RING_RAD - 11;
     if (!this.beamDump) {
-      this.beamGfx.lineStyle(12, 0x44ff88, 0.15); 
-      this.beamGfx.strokeCircle(this.CX, this.CY, this.RING_RAD - 9);
-      this.beamGfx.lineStyle(4,  0x44ff88, 0.6);  
-      this.beamGfx.strokeCircle(this.CX, this.CY, this.RING_RAD - 9);
+      // Glowing electron beam in the tunnel.
+      this.beamGfx.lineStyle(12, TH.cyan, 0.08); this.beamGfx.strokeCircle(this.CX, this.CY, r);
+      this.beamGfx.lineStyle(5,  TH.cyan, 0.28); this.beamGfx.strokeCircle(this.CX, this.CY, r);
+      this.beamGfx.lineStyle(1.5, TH.beam, 0.95); this.beamGfx.strokeCircle(this.CX, this.CY, r);
+    } else {
+      this.beamGfx.lineStyle(2, TH.red, 0.35); this.beamGfx.strokeCircle(this.CX, this.CY, r);
     }
+  }
+
+  // Animated beam: circulating bunches and synchrotron light down busy beamlines.
+  drawBeamFx() {
+    if (!this.bunchG || !this.rayG) return;
+    const t = this.time.now / 1000, g = this.bunchG, r = this.RING_RAD - 11;
+    g.clear(); this.rayG.clear();
+    if (this.beamDump) return;
+    for (let i = 0; i < 8; i++) {
+      const base = t * 2.4 + i * Math.PI / 4;
+      for (let k = 0; k < 5; k++) {
+        const a = base - k * 0.045;
+        g.fillStyle(k ? TH.cyan : 0xffffff, k ? 0.5 - k * 0.09 : 1);
+        g.fillCircle(this.CX + Math.cos(a) * r, this.CY + Math.sin(a) * r, k ? 2.6 - k * 0.3 : 2.4);
+      }
+    }
+    (this.beamPipes || []).forEach((p, idx) => {
+      if (!p) return;
+      const slots = this.measSlots.filter(s => s.blIdx === idx);
+      if (!slots.length) return;
+      const running = slots.some(s => s.started && !s.toStage && !s.jammed);
+      const col = BL_HEX[idx];
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6 + idx);
+      this.rayG.lineStyle(running ? 8 : 4, col, running ? 0.12 + pulse * 0.1 : 0.06);
+      this.rayG.lineBetween(p.sx, p.sy, p.ex, p.ey);
+      this.rayG.lineStyle(running ? 2 : 1, running ? TH.beam : col, running ? 0.95 : 0.45);
+      this.rayG.lineBetween(p.sx, p.sy, p.ex, p.ey);
+      if (running) {
+        for (let k = 0; k < 3; k++) {
+          const f = (t * 1.6 + k / 3) % 1;
+          this.rayG.fillStyle(0xffffff, 0.9);
+          this.rayG.fillCircle(p.sx + (p.ex - p.sx) * f, p.sy + (p.ey - p.sy) * f, 2);
+        }
+      }
+    });
   }
 
   // ── Station graphics ──────────────────────────────────────
@@ -769,24 +910,44 @@ class GameScene extends Phaser.Scene {
       this.beamlines.push({ idx: i, measKey: sk, lockKey: lk });
     });
 
-    this.stGfx = {};
-    for (const [k,st] of Object.entries(this.stDefs)) {
-      this.stGfx[k] = bg(this.add.graphics());
-      this.drawSt(k,false,null,false);
-      if(st.icon && st.w > 0) bg(this.add.text(st.x,st.y-5,st.icon,{font:'18px Arial'}).setOrigin(0.5));
-      if(st.label && st.w > 0) bg(this.add.text(st.x,st.y+10,st.label,
-        {font:'bold 13px Arial',color:'#ffffff',letterSpacing:1}).setOrigin(0.5));
+    // Work zone markings around the prep benches (the area where prep runs).
+    const zones = bg(this.add.graphics().setDepth(0));
+    for (const pk of this.prepKeys) {
+      const st = this.stDefs[pk], col = st.labType === 'wet' ? TH.wet : TH.dry;
+      zones.fillStyle(col, 0.07); zones.fillCircle(st.x, st.y, st.r + 8);
+      zones.lineStyle(1, col, 0.35);
+      for (let i = 0; i < 40; i += 2) {
+        const a0 = i * Math.PI / 20;
+        zones.beginPath(); zones.arc(st.x, st.y, st.r + 8, a0, a0 + Math.PI / 20 * 0.8); zones.strokePath();
+      }
     }
+
+    this.stGfx = {};
+    const labDeco = bg(this.add.graphics().setDepth(1));
+    for (const [k,st] of Object.entries(this.stDefs)) {
+      this.stGfx[k] = bg(this.add.graphics().setDepth(1));
+      this.drawSt(k,false,null,false);
+      if (st.label && st.w > 0) {
+        const col = st.labType === 'wet' ? TH.wet : TH.dry;
+        TBFIcon.draw(labDeco, st.labType === 'wet' ? 'flask' : 'gear', st.x - st.w/2 + 22, st.y, 16, col);
+        bg(this.add.text(st.x + 10, st.y, st.labType === 'wet' ? 'WET LAB' : 'DRY LAB',
+          {font:fD(14, 700), color:TH.ink, letterSpacing:2}).setOrigin(0.5).setDepth(2));
+      }
+    }
+    labDeco.setDepth(2);
 
     // Station processing bars (shown while auto-processing)
     this.stBars = {};
     const barKeys = [...this.prepKeys, ...this.beamlines.map(b => b.measKey)];
     for (const k of barKeys) {
       const st = this.stDefs[k];
-      const bw = k.startsWith('meas') ? 96 : 60;
+      const bw = k.startsWith('meas') ? 96 : 90;
       const bx = (st.boxCX !== undefined ? st.boxCX : st.x) - bw / 2;
-      const by = (st.boxCY !== undefined ? st.boxCY : st.y) + 26;
-      const bar = new ProgressBar(this, bx, by, bw, 8, { bgColor: 0xddeef8, bgAlpha: 1 });
+      // Lab benches: bar on the side away from the ring, label beyond it.
+      const out = k.startsWith('meas') ? 1 : (st.y < this.CY ? -1 : 1);
+      const by = k.startsWith('meas') ? (st.boxCY !== undefined ? st.boxCY : st.y) + 30
+        : st.y + out * (st.h / 2 + 12);
+      const bar = new ProgressBar(this, bx, by, bw, 6, k.startsWith('meas') ? {} : { labelYOffset: out * 11 });
       this.stBars[k] = bar;
       this.boardGroup.push(bar);
     }
@@ -797,18 +958,18 @@ class GameScene extends Phaser.Scene {
       const st = this.stDefs[k];
       const rdyX = st.boxCX !== undefined ? st.boxCX : st.x;
       const rdyY = st.boxCY !== undefined ? st.boxCY : st.y;
-      this.stReady[k] = bg(this.add.text(rdyX, rdyY - 20,'✅ READY',
-        {font:'bold 12px Arial',color:'#1a7a3a'}).setOrigin(0.5).setAlpha(0).setDepth(27));
+      this.stReady[k] = bg(this.add.text(rdyX, rdyY - 30,'✓ READY',
+        {font:fD(12, 700),color:'#04131f',backgroundColor:'#5ee8aa',padding:{x:7,y:2},letterSpacing:1}).setOrigin(0.5).setAlpha(0).setDepth(27));
     }
 
     // Sample-loaded indicators for each hutch
     this.hutchSampleIcons = {};
     for (const bl of this.beamlines) {
       const st = this.stDefs[bl.lockKey];
-      const ico = bg(this.add.text(st.boxCX, st.boxCY + 6, '🧪',
-        {font:'18px Arial'}).setOrigin(0.5).setAlpha(0).setDepth(4));
-      const lbl = bg(this.add.text(st.boxCX, st.boxCY + 22, 'LOADED',
-        {font:'bold 10px Arial',color:'#1a6a3a'}).setOrigin(0.5).setAlpha(0).setDepth(4));
+      const ico = bg(this.add.circle(st.boxCX, st.boxCY + 4, 6, BL_HEX[bl.idx]).setStrokeStyle(2, 0xffffff, 0.9)
+        .setAlpha(0).setDepth(4));
+      const lbl = bg(this.add.text(st.boxCX, st.boxCY + 20, 'SAMPLE IN',
+        {font:fD(9, 700),color:TH.ink,letterSpacing:1}).setOrigin(0.5).setAlpha(0).setDepth(4));
       this.hutchSampleIcons[bl.idx] = { ico, lbl };
     }
   }
@@ -892,12 +1053,17 @@ class GameScene extends Phaser.Scene {
 
   drawSt(key, hot, jobHex, _busy) {
     const st=this.stDefs[key], g=this.stGfx[key];
+    if (st._drawnHot === hot) return;           // only redraw when the hover state changes
+    st._drawnHot = hot;
     g.clear();
     if (st.w <= 0 || st.h <= 0) return; // Skip rendering small boxes for whole-room zones
-    g.fillStyle(hot ? st.hot : st.base, 1);
-    g.fillRoundedRect(st.x-st.w/2,st.y-st.h/2,st.w,st.h,5);
-    g.lineStyle(hot?2:1, hot?(jobHex||0xe07000):0x4a7a9a, hot?1:0.6);
-    g.strokeRoundedRect(st.x-st.w/2,st.y-st.h/2,st.w,st.h,5);
+    const x = st.x - st.w/2, y = st.y - st.h/2, col = st.labType === 'wet' ? TH.wet : TH.dry;
+    g.fillStyle(0x000000, 0.4); g.fillRoundedRect(x + 2, y + 5, st.w, st.h, 7);
+    g.fillStyle(hot ? 0x21486a : 0x183550, 1); g.fillRoundedRect(x, y, st.w, st.h, 7);
+    g.fillStyle(0xffffff, 0.05); g.fillRoundedRect(x + 3, y + 3, st.w - 6, st.h / 2 - 3, 5);
+    g.fillStyle(col, 1); g.fillRoundedRect(x, y, 6, st.h, { tl: 7, bl: 7, tr: 0, br: 0 });
+    g.lineStyle(hot ? 2 : 1, hot ? col : TH.lineHi, hot ? 1 : 0.8);
+    g.strokeRoundedRect(x, y, st.w, st.h, 7);
   }
 
   // ── User NPCs ─────────────────────────────────────────────
@@ -928,18 +1094,18 @@ class GameScene extends Phaser.Scene {
     this.npcs = this.npcPos.map((pos,i)=>{
       const grp = this.add.container(pos.x,pos.y).setAlpha(0).setDepth(5);
       grp.add([
-        this.add.ellipse(0,12,30,9,JOB_HEX[i],0.20),
-        this.add.circle(0,0,12,JOB_HEX[i]),
-        this.add.rectangle(0,5,15,9,0xffffff,0.45),
-        this.add.text(0,0,`U${i+1}`,{font:'bold 11px Arial',color:'#fff'}).setOrigin(0.5),
+        this.add.ellipse(0,13,28,9,0x000000,0.4),
+        this.add.circle(0,2,11,JOB_HEX[i]).setStrokeStyle(2,0x07111b,1),
+        this.add.circle(0,-9,6.5,0xf1dcc8).setStrokeStyle(2,0x07111b,1),
+        this.add.text(0,4,`U${i+1}`,{font:fD(9, 700),color:'#07111b'}).setOrigin(0.5),
       ]);
-      const nameTag = this.add.text(0,22,'',
-        {font:'11px Arial',color:JOB_TXT[i],align:'center',wordWrap:{width:80}}).setOrigin(0.5);
-      const ring = this.add.circle(0,0,18,0xffffff,0);
+      const nameTag = this.add.text(0,24,'',
+        {font:fD(11, 600),color:JOB_TXT[i],align:'center',wordWrap:{width:90},stroke:'#07111b',strokeThickness:3}).setOrigin(0.5);
+      const ring = this.add.circle(0,2,19,0xffffff,0);
       ring.setStrokeStyle(1.5,JOB_HEX[i],0.4);
       // Leave timer bar — added to grp so it bobs with the NPC
-      const leaveBarBg   = this.add.rectangle(-14,-24,28,4,0x223344,0.85).setOrigin(0,0.5);
-      const leaveBarFill = this.add.rectangle(-14,-24, 1,4,0x44cc88,1 ).setOrigin(0,0.5);
+      const leaveBarBg   = this.add.rectangle(-14,-22,28,4,0x07111b,0.9).setOrigin(0,0.5).setStrokeStyle(1,0x3a6b8c,0.8);
+      const leaveBarFill = this.add.rectangle(-14,-22, 1,4,0x4fe0a0,1 ).setOrigin(0,0.5);
       grp.add([nameTag,ring,leaveBarBg,leaveBarFill]);
       return {grp,nameTag,ring,leaveBarBg,leaveBarFill};
     });
@@ -983,50 +1149,54 @@ class GameScene extends Phaser.Scene {
   // ── Active jobs & Pending proposals panel ───────────────
   buildActivePanel() {
     const rx=GW-this.JOBS_W, bx=rx+this.JOBS_W/2;
-    this.add.text(bx,this.HUD_H+14,'🔬',{font:'16px Arial'}).setOrigin(0.5);
-    this.add.text(bx,this.HUD_H+30,'ACTIVE & PENDING JOBS',
-      {font:'bold 11px Arial',color:'#2a5a7a',letterSpacing:1}).setOrigin(0.5);
+    this.add.text(rx+14,this.HUD_H+16,'OPERATIONS',
+      {font:fD(14, 700),color:TH.ink,letterSpacing:3}).setOrigin(0, 0.5);
+    this.add.text(rx+14,this.HUD_H+33,'ACTIVE & PENDING PROPOSALS',
+      {font:fD(10, 600),color:TH.ink3,letterSpacing:2}).setOrigin(0, 0.5);
     this.queueLbl = this.add.text(bx,this.HUD_H+44,'',
-      {font:'11px Arial',color:'#aa6622'}).setOrigin(0.5);
-    
+      {font:fB(11),color:TH.amberS}).setOrigin(0.5);
+
     // Layout 5 slots vertically
     const slotH=Math.floor((GH-this.HUD_H-52)/MAX_SLOTS);
     this.jobSlots=[];
+    const W = this.JOBS_W-16, TX = rx+18;
 
     for(let i=0;i<MAX_SLOTS;i++){
       const sy=this.HUD_H+50+i*slotH;
-      const sh=slotH-6;
-      
+      const sh=slotH-8;
+
       // Base bg wrapper
-      const bg = this.add.rectangle(rx+8,sy,this.JOBS_W-16,sh,0xf0f6fc).setOrigin(0,0).setStrokeStyle(1,0xaaccdd);
-      
+      const bg = this.add.rectangle(rx+8,sy,W,sh,TH.bg2).setOrigin(0,0).setStrokeStyle(1,TH.line);
+      const stripe = this.add.rectangle(rx+8,sy,4,sh,JOB_HEX[i]).setOrigin(0,0);
+
       // -- ACTIVE JOB ELEMENTS --
-      const dot   =this.add.circle(rx+16,sy+16,6,JOB_HEX[i]);
-      const name  =this.add.text(rx+28,sy+9,'',{font:'bold 13px Arial',color:JOB_TXT[i],wordWrap:{width:this.JOBS_W-40}});
-      const tech  =this.add.text(rx+8,sy+30,'',{font:'11px Arial',color:'#2a7a9a'});
-      const prog  =this.add.text(rx+8,sy+43,'',{font:'bold 12px Arial',color:'#00cc88'});
-      const state =this.add.text(rx+8,sy+55,'',{font:'12px Arial',color:'#ccaa44',wordWrap:{width:this.JOBS_W-16}});
-      const pipBar = new ProgressBar(this, rx+8, sy+78, this.JOBS_W-16, 8,
-        { bgColor:0xd8e8f4, bgAlpha:1, fillColor:JOB_HEX[i], depth:0 });
+      const dot   =this.add.circle(rx+W-8,sy+16,5,JOB_HEX[i]);
+      const name  =this.add.text(TX,sy+9,'',{font:fD(14, 700),color:JOB_TXT[i],wordWrap:{width:W-36}});
+      const tech  =this.add.text(TX,sy+30,'',{font:fD(11, 600),color:TH.ink2});
+      const prog  =this.add.text(TX,sy+46,'',{font:fD(13, 700),color:TH.greenS});
+      const state =this.add.text(TX,sy+63,'',{font:fB(12),color:TH.ink2,wordWrap:{width:W-20}});
+      const pipBar = new ProgressBar(this, TX, sy+sh-14, W-20, 5,
+        { fillColor:JOB_HEX[i], depth:0 });
 
       // -- PENDING PROPOSAL ELEMENTS --
-      const pendTit = this.add.text(rx+8,sy+6, '',{font:'bold 11px Arial',color:'#2a5a8a',wordWrap:{width:this.JOBS_W-16}});
-      const pendSub = this.add.text(rx+8,sy+22,'',{font:'11px Arial',color:'#4a5a6a',wordWrap:{width:this.JOBS_W-16}});
-      const pendRep = this.add.text(rx+8,sy+36,'',{font:'bold 12px Arial',color:'#b38600'});
-      const pendTim = this.add.text(rx+8,sy+48,'',{font:'12px Arial',color:'#aa4422'});
-      const pendBar = new ProgressBar(this, rx+8, sy+62, this.JOBS_W-16, 4,
-        { bgColor:0xe8e4e0, bgAlpha:1, fillColor:0xff8844, depth:0 });
-      const pendBtn = this.add.text(rx+this.JOBS_W/2,sy+78,'[ CLICK TO ACCEPT ]',
-        {font:'bold 13px Arial',color:'#0a8a5a'}).setOrigin(0.5).setInteractive({useHandCursor:true});
-      pendBtn.on('pointerover',()=>pendBtn.setStyle({color:'#0ab877'}));
-      pendBtn.on('pointerout', ()=>pendBtn.setStyle({color:'#0a8a5a'}));
+      const pendTit = this.add.text(TX,sy+8, '',{font:fD(13, 700),color:TH.ink,wordWrap:{width:W-20}});
+      const pendSub = this.add.text(TX,sy+27,'',{font:fD(11, 600),color:TH.ink2});
+      const pendRep = this.add.text(TX,sy+43,'',{font:fD(13, 700),color:TH.amberS});
+      const pendTim = this.add.text(TX,sy+60,'',{font:fB(12),color:TH.ink2});
+      const pendBar = new ProgressBar(this, TX, sy+79, W-20, 4,
+        { fillColor:TH.amber, depth:0 });
+      const pendBtn = this.add.text(rx+8+W/2,sy+sh-20,'ACCEPT  ›',
+        {font:fD(12, 700),color:'#04131f',backgroundColor:'#5fd3ff',padding:{x:14,y:4},letterSpacing:2})
+        .setOrigin(0.5).setInteractive({useHandCursor:true});
+      pendBtn.on('pointerover',()=>{ if (pendBtn._live) pendBtn.setStyle({backgroundColor:'#9be6ff'}); });
+      pendBtn.on('pointerout', ()=>{ if (pendBtn._live) pendBtn.setStyle({backgroundColor:pendBtn._base}); });
 
       // Store index on the button to know which pending to accept
       pendBtn.on('pointerdown',() => this.acceptProposalBySlot(i));
       bg.setInteractive({useHandCursor:true}).on('pointerdown',() => this.acceptProposalBySlot(i));
 
       this.jobSlots.push({
-        bg,
+        bg, stripe,
         dot,name,tech,prog,state,pipBar,
         pendTit,pendSub,pendRep,pendTim,pendBar,pendBtn,
         linkedPendingIdx: -1,
@@ -1036,9 +1206,17 @@ class GameScene extends Phaser.Scene {
     this.refreshJobs();
   }
 
+  // Style the accept/start pill on a job card.
+  _pendBtnStyle(btn, label, kind) {
+    const bgCol = kind === 'start' ? '#5fd3ff' : kind === 'accept' ? '#ffc261' : '#1d3c58';
+    btn._base = bgCol; btn._live = kind !== 'off';
+    btn.setText(label).setStyle({color: kind === 'off' ? TH.ink3 : '#04131f', backgroundColor: bgCol});
+  }
+
   refreshJobs() {
     const effSlots = MAX_ACTIVE + (this.upgrades ? this.upgrades.extraJobSlots||0 : 0);
     if (this.queueLbl) this.queueLbl.setText('');
+    const labTag = lt => lt === 'wet' ? 'WET' : 'DRY';
 
     let qIdx = 0; // index into this.commitQueue
     let pIdx = 0; // index into this.pending
@@ -1051,17 +1229,18 @@ class GameScene extends Phaser.Scene {
         // ── Slot is ACTIVE JOB ──
         d.linkedPendingIdx = -1;
         d.linkedQueueIdx   = -1;
-        d.bg.setAlpha(1).setFillStyle(0xf0f6fc).setStrokeStyle(1,0xaaccdd);
+        d.bg.setAlpha(1).setFillStyle(TH.bg2).setStrokeStyle(1,TH.line);
+        d.stripe.setAlpha(1).setFillStyle(JOB_HEX[i]);
         d.dot.setAlpha(1);
         [d.name,d.tech,d.prog,d.state].forEach(o=>o.setVisible(true));
         [d.pendTit,d.pendSub,d.pendRep,d.pendTim,d.pendBtn].forEach(o=>o.setVisible(false));
         d.pendBar.hide();
 
-        const labIcon = j.labType === 'wet' ? '🧪' : '🔩';
-        d.name.setText(`${labIcon} ${j.name}`);
+        d.name.setText(j.name);
         const blIdx = this.beamlineTechs.indexOf(j.tech);
-        d.tech.setText(j.tech).setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : '#2a7a9a'});
-        d.prog.setText(`${j.done}/${j.totalSamples} done`);
+        d.tech.setText(`${blIdx >= 0 ? `BL-${blIdx+1} · ` : ''}${j.tech} · ${labTag(j.labType)}`)
+          .setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : TH.ink2});
+        d.prog.setText(`${j.done} / ${j.totalSamples} done`);
 
         const inHand  = [...this.held, ...(this.coopOther?.held || [])].filter(h=>h.jobId===j.id).length;
         const inPrep  = this.prepKeys.reduce((n,pk) => n + this.prepSlotsFor[pk].filter(s=>s.jobId===j.id).length, 0);
@@ -1071,7 +1250,7 @@ class GameScene extends Phaser.Scene {
         if(inHand>0)       parts.push(`${inHand} in hand`);
         if(inPrep>0)       parts.push(`${inPrep} prepping`);
         if(inMeas>0)       parts.push(`${inMeas} measuring`);
-        d.state.setText(parts.join(', ') || '→ collect sample');
+        d.state.setText(parts.join(' · ') || '→ collect sample');
         d.pipBar.setFraction(j.done/j.totalSamples).setFillStyle(JOB_HEX[i]).show();
       } else if (qIdx < this.commitQueue.length) {
         // ── Slot is QUEUED COMMITTED PROPOSAL (click to activate) ──
@@ -1079,7 +1258,8 @@ class GameScene extends Phaser.Scene {
         d.linkedQueueIdx   = qIdx;
         const p = this.commitQueue[qIdx++];
 
-        d.bg.setAlpha(1).setFillStyle(0xeaf4ff).setStrokeStyle(1,0x4488bb);
+        d.bg.setAlpha(1).setFillStyle(0x0f2638).setStrokeStyle(1,TH.cyan,0.7);
+        d.stripe.setAlpha(1).setFillStyle(TH.cyan);
         d.dot.setAlpha(0);
         [d.name,d.tech,d.prog,d.state].forEach(o=>o.setVisible(false));
         [d.pendTit,d.pendSub,d.pendRep,d.pendTim,d.pendBtn].forEach(o=>o.setVisible(true));
@@ -1087,17 +1267,17 @@ class GameScene extends Phaser.Scene {
         d.pendBar.hide();
 
         const slotsFull = this.active.length >= effSlots;
-        const labIcon = p.labType === 'wet' ? '🧪' : '🔩';
-        d.pendTit.setText(`📋 ${labIcon} ${p.name}`).setStyle({color:'#1a4a7a'});
+        d.pendTit.setText(p.name).setStyle({color:TH.ink});
         const blIdx = this.beamlineTechs.indexOf(p.tech);
-        d.pendSub.setText(p.tech).setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : '#4a5a6a'});
-        d.pendRep.setText(`⭐ +${p.rep} rep`);
-        d.pendTim.setText(`📦 ${p.totalSamples || p.samples} samples  ·  committed`).setStyle({color:'#2a5a8a'});
+        d.pendSub.setText(`${blIdx >= 0 ? `BL-${blIdx+1} · ` : ''}${p.tech} · ${p.labType === 'wet' ? 'WET' : 'DRY'}`)
+          .setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : TH.ink2});
+        d.pendRep.setText(`★ +${p.rep} rep`);
+        d.pendTim.setText(`${p.totalSamples || p.samples} samples  ·  committed`).setStyle({color:TH.ink2});
         if (slotsFull) {
-          d.pendBtn.setText('[ NO SLOT AVAILABLE ]').setStyle({color:'#888888'});
-          d.bg.setFillStyle(0xf4f4f4).setStrokeStyle(1,0xaaaaaa);
+          this._pendBtnStyle(d.pendBtn, 'NO FREE SLOT', 'off');
+          d.bg.setFillStyle(0x0d1824).setStrokeStyle(1,TH.line);
         } else {
-          d.pendBtn.setText('[ CLICK TO START ]').setStyle({color:'#1a6aaa'});
+          this._pendBtnStyle(d.pendBtn, 'START  ›', 'start');
         }
       } else if (pIdx < this.pending.length) {
         // ── Slot is PENDING RAPID-REVIEW PROPOSAL ──
@@ -1105,42 +1285,45 @@ class GameScene extends Phaser.Scene {
         d.linkedQueueIdx   = -1;
         const p = this.pending[pIdx++];
         const f = p.timeLeft / PROPOSAL_LIFE;
-        const tc = f>0.5?'#1a8844':f>0.25?'#aa6600':'#cc1100';
+        const tc = f>0.5?TH.greenS:f>0.25?TH.amberS:TH.redS;
 
-        d.bg.setAlpha(1).setFillStyle(0xfffdf4).setStrokeStyle(1,0xddaa44);
+        d.bg.setAlpha(1).setFillStyle(0x221d10).setStrokeStyle(1,TH.amber,0.8);
+        d.stripe.setAlpha(1).setFillStyle(TH.amber);
         d.dot.setAlpha(0);
         [d.name,d.tech,d.prog,d.state].forEach(o=>o.setVisible(false));
         [d.pendTit,d.pendSub,d.pendRep,d.pendTim,d.pendBtn].forEach(o=>o.setVisible(true));
         d.pipBar.hide();
 
         const slotsFull = this.active.length >= effSlots;
-        const labIcon = p.labType === 'wet' ? '🧪' : '🔩';
-        d.pendTit.setText(`⚡ ${labIcon} ${p.name}`).setStyle({color:'#2a5a8a'});
+        d.pendTit.setText(`RAPID · ${p.name}`).setStyle({color:TH.ink});
         const blIdx = this.beamlineTechs.indexOf(p.tech);
-        d.pendSub.setText(p.tech).setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : '#4a5a6a'});
-        d.pendRep.setText(`⭐ +${p.rep} rep bonus`);
-        d.pendTim.setText(`📦 ${p.samples} spl  ⏱ ${p.timeLeft}s`).setStyle({color:tc});
-        d.pendBar.setFraction(f).setFillStyle(f>0.5?0x44bb44:f>0.25?0xddaa44:0xff4444).show();
+        d.pendSub.setText(`${blIdx >= 0 ? `BL-${blIdx+1} · ` : ''}${p.tech} · ${p.labType === 'wet' ? 'WET' : 'DRY'}`)
+          .setStyle({color: blIdx >= 0 ? BL_TXT[blIdx] : TH.ink2});
+        d.pendRep.setText(`★ +${p.rep} rep bonus`);
+        d.pendTim.setText(`${p.samples} sample${p.samples === 1 ? '' : 's'}  ·  ${p.timeLeft}s left`).setStyle({color:tc});
+        d.pendBar.setFraction(f).setFillStyle(f>0.5?TH.green:f>0.25?TH.amber:TH.red).show();
         if (slotsFull) {
-          d.pendBtn.setText('[ NO SLOT AVAILABLE ]').setStyle({color:'#888888'});
-          d.bg.setFillStyle(0xf4f4f4).setStrokeStyle(1,0xaaaaaa);
+          this._pendBtnStyle(d.pendBtn, 'NO FREE SLOT', 'off');
+          d.bg.setFillStyle(0x0d1824).setStrokeStyle(1,TH.line);
         } else {
-          d.pendBtn.setText('[ CLICK TO ACCEPT ]').setStyle({color:'#0a8a5a'});
+          this._pendBtnStyle(d.pendBtn, 'ACCEPT  ›', 'accept');
         }
       } else {
         // ── Slot is COMPLETELY EMPTY ──
         d.linkedPendingIdx = -1;
         d.linkedQueueIdx   = -1;
-        d.bg.setAlpha(0.3).setFillStyle(0xf0f6fc).setStrokeStyle(1,0xaaccdd);
-        d.dot.setAlpha(0.2);
+        d.bg.setAlpha(0.45).setFillStyle(0x0b1825).setStrokeStyle(1,TH.line);
+        d.stripe.setAlpha(0);
+        d.dot.setAlpha(0);
         [d.name,d.tech,d.prog,d.state].forEach(o=>o.setVisible(true));
         [d.pendTit,d.pendSub,d.pendRep,d.pendTim,d.pendBtn].forEach(o=>o.setVisible(false));
         d.pendBar.hide();
 
-        d.name.setText('— empty —');
+        d.name.setText('Open slot').setStyle({color:TH.ink3});
         d.tech.setText(''); d.prog.setText(''); d.state.setText('');
-        d.pipBar.bg.setAlpha(0.25); d.pipBar.fill.setAlpha(0); d.pipBar.lbl.setAlpha(0);
+        d.pipBar.bg.setAlpha(0); d.pipBar.fill.setAlpha(0); d.pipBar.lbl.setAlpha(0);
       }
+      if (j) d.name.setStyle({color:JOB_TXT[i]});
     }
   }
 
@@ -1164,28 +1347,42 @@ class GameScene extends Phaser.Scene {
     this.playerMoveAngle = Math.PI / 2;  // default: postdoc starts above player
     this.SPD = 172;
 
+    // Selection ring + shadow under the player (follows in renderPlayer).
+    this.pRing = this.add.ellipse(this.px, this.py + 12, 34, 12, 0x000000, 0.4).setDepth(9)
+      .setStrokeStyle(2, TH.cyan, 0.8);
+    this.tweens.add({ targets: this.pRing, scaleX: 1.15, scaleY: 1.15, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+
+    // Keep this child order: online.js recolours list[1] (hard hat) and relabels list[2].
     this.pCon=this.add.container(this.px,this.py).setDepth(10);
     this.pCon.add([
-      this.add.circle(0,0,13,C.player),
-      this.add.circle(0,-9,7,C.hat),
-      this.add.text(0,18,'YOU',{font:'bold 12px Arial',color:'#0a3a8a'}).setOrigin(0.5),
+      this.add.circle(0,2,12,C.player).setStrokeStyle(2,0x07111b,1),
+      this.add.circle(0,-9,7,C.hat).setStrokeStyle(2,0x07111b,1),
+      this.add.text(0,23,'YOU',{font:fD(11, 700),color:TH.cyanS,letterSpacing:1,stroke:'#07111b',strokeThickness:3}).setOrigin(0.5),
+      this.add.rectangle(0,3,3,12,0x5fd3ff,0.9),
     ]);
 
 
     // Inventory dots above player head
     this.invDots=[];
     for(let i=0;i<MAX_HELD;i++){
-      const d=this.add.circle(0,0,7,0xaaaaaa).setVisible(false).setDepth(20);
-      const t=this.add.text(0,0,'',{font:'bold 10px Arial',color:'#fff'}).setOrigin(0.5).setVisible(false).setDepth(21);
+      const d=this.add.circle(0,0,7,0xaaaaaa).setVisible(false).setDepth(20).setStrokeStyle(2,0x07111b,1);
+      const t=this.add.text(0,0,'',{font:fD(9, 700),color:'#07111b'}).setOrigin(0.5).setVisible(false).setDepth(21);
       this.invDots.push({d,t});
     }
 
 
     const cx=this.BOARD_W+this.PLAY_W/2;
-    this.promptTxt=this.add.text(cx,GH-22,'',
-      {font:'bold 14px Arial',color:'#ccaa44',align:'center'}).setOrigin(0.5).setDepth(20);
-    this.statusTxt=this.add.text(cx,GH-42,'',
-      {font:'14px Arial',color:'#00cc88',align:'center'}).setOrigin(0.5).setDepth(20);
+    // Context prompt: a key cap plus the action, docked at the bottom of the floor.
+    this.promptBg = this.add.rectangle(cx, GH-28, 10, 34, TH.bg1, 0.92).setStrokeStyle(1, TH.lineHi, 0.9)
+      .setDepth(19).setVisible(false);
+    this.promptKey = TBFUI.keycap(this, cx, GH-28, 'SPACE', {size:11, depth:20}).setVisible(false);
+    this.promptTxt=this.add.text(cx,GH-28,'',
+      {font:fD(14, 600),color:TH.ink,align:'center'}).setOrigin(0.5).setDepth(20);
+    // Toast for game events (beam stop, results, warnings) under the HUD.
+    this.toastBg = this.add.rectangle(cx, this.HUD_H + 58, 10, 36, TH.bg1, 0.94).setDepth(33).setAlpha(0);
+    this.toastBar = this.add.rectangle(cx, this.HUD_H + 58, 4, 36, TH.cyan, 1).setDepth(34).setAlpha(0);
+    this.statusTxt=this.add.text(cx,this.HUD_H + 58,'',
+      {font:fD(14, 600),color:TH.ink,align:'center',stroke:'#07111b',strokeThickness:3}).setOrigin(0.5).setDepth(35);
   }
 
   // ── Postdoc NPCs ─────────────────────────────────────────────
@@ -1202,12 +1399,12 @@ class GameScene extends Phaser.Scene {
       const badge = name.slice(0, 3).toUpperCase();
       const grp = this.add.container(x, y).setDepth(9);
       grp.add([
-        this.add.ellipse(0, 12, 28, 8, 0x2266aa, 0.25),
-        this.add.circle(0, 0, 11, 0x2a66cc),
-        this.add.rectangle(0, 5, 13, 8, 0xffffff, 0.4),
-        this.add.text(0, 0, badge, {font:'bold 10px Arial', color:'#fff'}).setOrigin(0.5),
+        this.add.ellipse(0, 12, 26, 8, 0x000000, 0.4),
+        this.add.circle(0, 2, 10.5, 0x3d7fe0).setStrokeStyle(2, 0x07111b, 1),
+        this.add.circle(0, -8, 6, 0xf1dcc8).setStrokeStyle(2, 0x07111b, 1),
+        this.add.text(0, 4, badge, {font:fD(8, 700), color:'#ffffff'}).setOrigin(0.5),
       ]);
-      const label = this.add.text(0, -20, 'idle', {font:'10px Arial', color:'#6699cc'}).setOrigin(0.5);
+      const label = this.add.text(0, -22, 'idle', {font:fD(10, 600), color:'#8fc2ff', stroke:'#07111b', strokeThickness:3}).setOrigin(0.5);
       grp.add(label);
       this.postdocs.push({ x, y, grp, label, targetX: x, targetY: y, targetKey: null, thinkTimer: 0,
                             state: 'idle', assignedAction: null, followAngle: angle, stuckTimer: 0,
@@ -1390,34 +1587,63 @@ class GameScene extends Phaser.Scene {
 
   // ── Progress bar (created AFTER player so it renders on top) ─
   buildProgressBar() {
-    this.expSetupBar = new ProgressBar(this, 0, 0, 60, 8, {
-      bgColor: 0xddeef8, bgAlpha: 1, fillColor: 0xdd4433, depth: 22,
+    this.expSetupBar = new ProgressBar(this, 0, 0, 60, 6, {
+      fillColor: TH.amber, depth: 22,
     });
   }
 
   // ── HUD ───────────────────────────────────────────────────
   buildHUD() {
-    this.timerTxt=this.add.text(GW/2,22,this.daysLeft(this.yearTimer),
-      {font:'bold 20px Arial',color:'#f2fbf9'}).setOrigin(0.5).setDepth(15);
-    this.cycleLbl=this.add.text(GW/2,44,this.cycleLabel(),
-      {font:'12px Arial',color:'#83d5c9',letterSpacing:2}).setOrigin(0.5).setDepth(15);
+    const hud = this.add.graphics().setDepth(15);
+    const chip = (x, w, icon, col) => {
+      hud.fillStyle(TH.bg2, 1); hud.fillRoundedRect(x, 14, w, 36, 8);
+      hud.lineStyle(1, TH.line, 1); hud.strokeRoundedRect(x, 14, w, 36, 8);
+      TBFIcon.draw(hud, icon, x + 19, 32, 16, col);
+      return x + 36;
+    };
+    this.repTxt =this.add.text(chip(16, 112, 'star', TH.amber), 32,`${this.reputation} rep`,
+      {font:fD(16, 700),color:TH.amberS}).setOrigin(0, 0.5).setDepth(16);
+    this.sampTxt=this.add.text(chip(136, 128, 'hex', TH.cyan), 32,'0 samples',
+      {font:fD(16, 700),color:TH.ink}).setOrigin(0, 0.5).setDepth(16);
+    this.invLabel=this.add.text(chip(272, 104, 'vial', TH.wet), 32,`0/${MAX_HELD} held`,
+      {font:fD(16, 700),color:TH.ink}).setOrigin(0, 0.5).setDepth(16);
+    this.destLabel=this.add.text(392, 32,'',
+      {font:fD(14, 700),color:TH.ink,backgroundColor:'#07111b',padding:{x:10,y:7}}).setOrigin(0, 0.5).setDepth(16);
 
-    this.repTxt =this.add.text(20, 32,`⭐ ${this.reputation} rep`,
-      {font:'bold 14px Arial',color:'#f2ca83'}).setOrigin(0, 0.5).setDepth(15);
-    this.sampTxt=this.add.text(125, 32,'⬡ 0 samples',
-      {font:'bold 14px Arial',color:'#a8e6d7'}).setOrigin(0, 0.5).setDepth(15);
-    this.invLabel=this.add.text(250, 32,`🧪 0/${MAX_HELD} held`,
-      {font:'bold 14px Arial',color:'#c9e9f2'}).setOrigin(0, 0.5).setDepth(15);
-    this.destLabel=this.add.text(370, 32,'',
-      {font:'bold 13px Arial',color:'#176c58',backgroundColor:'#eaf7f3',padding:{x:5,y:3}}).setOrigin(0, 0.5).setDepth(15);
+    this.timerTxt=this.add.text(GW/2,22,this.daysLeft(this.yearTimer),
+      {font:fD(24, 700),color:TH.ink,letterSpacing:1}).setOrigin(0.5).setDepth(16);
+    this.cycleLbl=this.add.text(GW/2,45,this.cycleLabel(),
+      {font:fD(11, 600),color:TH.cyanS,letterSpacing:3}).setOrigin(0.5).setDepth(16);
+    this.cycleBarBg = this.add.rectangle(GW/2 - 80, 56, 160, 3, 0x07111b).setOrigin(0, 0.5).setDepth(16);
+    this.cycleBar   = this.add.rectangle(GW/2 - 80, 56, 1, 3, TH.cyan).setOrigin(0, 0.5).setDepth(17);
 
     const ringX = GW - 175;
-    this.ringLbl=this.add.text(ringX,15,'RING STABILITY',
-      {font:'12px Arial',color:'#a8e6d7',letterSpacing:1}).setDepth(15);
-    this.rBg  =this.add.rectangle(ringX,38,158,12,0xc4e0cc).setOrigin(0,0.5).setDepth(15);
-    this.rFill=this.add.rectangle(ringX,38,158,12,0x44bb44).setOrigin(0,0.5).setDepth(15);
+    this.ringLbl=this.add.text(ringX,16,'RING STABILITY',
+      {font:fD(10, 700),color:TH.ink3,letterSpacing:2}).setDepth(16);
+    this.rBg  =this.add.rectangle(ringX,38,158,12,0x07111b).setOrigin(0,0.5).setDepth(16).setStrokeStyle(1,TH.lineHi,1);
+    this.rFill=this.add.rectangle(ringX,38,158,12,TH.green).setOrigin(0,0.5).setDepth(16);
+    const ticks = this.add.graphics().setDepth(17);
+    ticks.fillStyle(0x07111b, 0.85);
+    for (let i = 1; i < 10; i++) ticks.fillRect(ringX + i * 15.8 - 1, 32, 2, 12);
+    ticks.fillStyle(TH.amber, 1); ticks.fillRect(ringX + 158 * 0.6 - 1, 30, 2, 16);   // 60% penalty line
     this.rPct =this.add.text(ringX+79,38,'100%',
-      {font:'bold 12px Arial',color:'#102c25'}).setOrigin(0.5).setDepth(15);
+      {font:fD(11, 700),color:TH.ink,stroke:'#07111b',strokeThickness:3}).setOrigin(0.5).setDepth(18);
+
+    // Sound toggle (also the M key).
+    const sx = ringX - 34;
+    const sBtn = this.add.rectangle(sx, 32, 30, 30, TH.bg2).setStrokeStyle(1, TH.line).setDepth(16)
+      .setInteractive({useHandCursor:true});
+    const sIco = this.add.graphics().setDepth(17);
+    const drawSound = () => {
+      sIco.clear();
+      TBFIcon.draw(sIco, 'sound', sx - 2, 32, 16, TBFSfx.muted ? 0x6f899b : TH.cyan);
+      if (TBFSfx.muted) { sIco.lineStyle(2, TH.red, 1); sIco.lineBetween(sx - 9, 24, sx + 9, 40); }
+      else { sIco.lineStyle(1.5, TH.cyan, 0.8); sIco.beginPath(); sIco.arc(sx + 2, 32, 6, -0.9, 0.9); sIco.strokePath(); }
+    };
+    drawSound();
+    sBtn.on('pointerdown', () => { TBFSfx.unlock(); TBFSfx.toggleMute(); drawSound(); TBFSfx.play('click'); });
+    window.onTbfMute = () => drawSound();
+    this.events.once('shutdown', () => { window.onTbfMute = null; });
 
     this.setupLayoutMode();
   }
@@ -1503,7 +1729,10 @@ class GameScene extends Phaser.Scene {
     if(this.pending.length<3&&this.yearTimer%15===0) this.spawnProposal();
     const t=this.yearTimer;
     this.timerTxt.setText(this.daysLeft(t))
-      .setStyle({color:t<=30?'#bb1100':t<=60?'#aa5500':'#1a5a8a'});
+      .setStyle({color:t<=30?TH.redS:t<=60?TH.amberS:TH.ink});
+    if (this.cycleBar) this.cycleBar.setDisplaySize(Math.max(1, 160 * (1 - t / CYCLE_SEC)), 3)
+      .setFillStyle(t<=30?TH.red:t<=60?TH.amber:TH.cyan);
+    if (t <= 10 && t > 0) { TBFSfx.play('tick'); TBFFx.squash(this, this.timerTxt, 1.12); }
     this.cycleLbl.setText(this.cycleLabel());
     this.refreshJobs();
     if(t<=0) this.endYear();
@@ -1699,6 +1928,9 @@ class GameScene extends Phaser.Scene {
         j.unstarted--;
         this.refreshJobs(); this.refreshNPCs();
         this.flash(`Sample collected from ${j.name} — deposit at ${labName} ${labIcon}`,'#00dd88');
+        TBFFx.burst(this, pos.x, pos.y, JOB_HEX[j.npcSlot] ?? TH.cyan);
+        TBFFx.pop(this, pos.x, pos.y - 30, '+1 SAMPLE', JOB_TXT[j.npcSlot] ?? TH.ink);
+        TBFSfx.play('pickup');
         return;
       }
     }
@@ -1719,6 +1951,8 @@ class GameScene extends Phaser.Scene {
           const _tbl=_pj?this.beamlineTechs.indexOf(_pj.tech):-1;
           const _tstr=_tbl>=0?`BL-${_tbl+1} (${_pj.tech})`:'matching beamline';
           this.flash(`Prepped — head to ${_tstr} → Experiment Setup`,'#44aaff');
+          TBFFx.burst(this, prep.x, prep.y, prep.labType === 'wet' ? TH.wet : TH.dry);
+          TBFSfx.play('pickup');
           return;
         }
         // 2b. Deposit a raw sample for processing — find one that matches this lab's type
@@ -1735,6 +1969,8 @@ class GameScene extends Phaser.Scene {
           mySlots.push({sampleId:item.sampleId,jobId:item.jobId, remaining:prepDur*1000, total:prepDur*1000});
           this.refreshJobs(); this.refreshNPCs();
           this.flash('Sample deposited — prep in progress...','#44aaff');
+          TBFFx.pop(this, prep.x, prep.y - 30, 'PREPPING', prep.labType === 'wet' ? TH.wetS : TH.dryS, { size: 13 });
+          TBFSfx.play('drop');
           return;
         }
         // Has raw samples but none match this lab — give a helpful hint
@@ -1768,6 +2004,8 @@ class GameScene extends Phaser.Scene {
           this._durExpSetup = (_sJob?.setupDurs?.length > 0)
             ? _sJob.setupDurs.shift()
             : Phaser.Math.FloatBetween(DUR_EXP_SETUP_MIN, DUR_EXP_SETUP_MAX);
+          TBFSfx.play('start');
+          TBFFx.ripple(this, lock.boxCX, lock.boxCY, TH.amber, { r: 24 });
           return;
         }
         // Has a prepped sample but wrong technique
@@ -1792,6 +2030,8 @@ class GameScene extends Phaser.Scene {
         if(waitIdx>=0){
           this.measSlots[waitIdx].started = true;
           this.flash(`BL-${bl.idx+1} measurement started!`,'#44ccff');
+          TBFFx.burst(this, meas.boxCX, meas.boxCY, BL_HEX[bl.idx]);
+          TBFSfx.play('start');
           return;
         }
         // 4b. Deposit an experiment-ready sample for measurement
@@ -1830,7 +2070,7 @@ class GameScene extends Phaser.Scene {
     if (!j) return;
     j.done++;
     this.totalSamples++; this.yearSamples++;
-    this.sampTxt.setText(`⬡ ${this.totalSamples} samples`);
+    this.sampTxt.setText(`${this.totalSamples} samples`);
     this.sampleLog.push({
       year: this.year, cycle: this.cycle, cycleInYear: this.cycleInYear,
       jobName: j.name, tech: j.tech, labType: j.labType,
@@ -1839,11 +2079,19 @@ class GameScene extends Phaser.Scene {
       completedAtSec: Math.round((Date.now() - this.cycleStartWall) / 1000),
     });
     const prefix = pdName ? `⚙ ${pdName}: ` : '';
+    const _ms = this.stDefs[this.beamlines[blIdx]?.measKey];
+    if (_ms) {
+      TBFFx.burst(this, _ms.boxCX, _ms.boxCY, BL_HEX[blIdx] ?? TH.cyan);
+      TBFFx.pop(this, _ms.boxCX, _ms.boxCY - 34, '+1 RESULT', BL_TXT[blIdx] ?? TH.ink);
+    }
     if (j.done >= j.totalSamples) {
+      if (_ms) TBFFx.pop(this, _ms.boxCX, _ms.boxCY - 62, `+${j.rep} ★`, TH.amberS, { size: 22, rise: 46, dur: 1300 });
+      TBFFx.squash(this, this.repTxt, 1.25);
+      TBFSfx.play('complete');
       this.reputation += j.rep;
       this.cycleProposalsDone++;
       this.cycleRepEarned += j.rep;
-      this.repTxt.setText(`⭐ ${this.reputation} rep`);
+      this.repTxt.setText(`${this.reputation} rep`);
       this.flash(`${prefix}🎉 ${j.name} complete! +${j.rep} rep`, '#ffcc33');
       this.proposalLog.push({
         year: this.year, cycle: this.cycle, cycleInYear: this.cycleInYear,
@@ -1940,7 +2188,7 @@ class GameScene extends Phaser.Scene {
       j.leaveMs -= delta;
       if (j.leaveMs <= 0) { this.userNpcLeaves(j); continue; }
       const frac = 1 - Math.max(0, j.leaveMs) / j.leaveMsTotal;
-      const col = frac > 0.75 ? 0xff4433 : frac > 0.5 ? 0xffaa33 : 0x44cc88;
+      const col = frac > 0.75 ? TH.red : frac > 0.5 ? TH.amber : TH.green;
       npc.leaveBarFill.setDisplaySize(Math.max(1, 28 * frac), 4).setFillStyle(col);
     }
 
@@ -2023,8 +2271,9 @@ class GameScene extends Phaser.Scene {
   }
 
   renderPlayer() {
+    if (this.pRing) this.pRing.setPosition(this.px, this.py + 12);
     // ── Inventory dot display ──
-    this.invLabel.setText(`🧪 ${this.held.length}/${MAX_HELD} held`);
+    this.invLabel.setText(`${this.held.length}/${MAX_HELD} held`);
     // Destination hint
     if (this.destLabel) {
       const raw     = this.held.find(h => h.stage === 'raw');
@@ -2032,17 +2281,16 @@ class GameScene extends Phaser.Scene {
       const done    = this.held.find(h => h.stage === 'exp_setup_done');
       if (raw) {
         const labType = raw.labType || 'dry';
-        const labIcon = labType === 'wet' ? '🧪' : '🔩';
-        const labName = labType === 'wet' ? 'Wet Lab' : 'Dry Lab';
-        const labCol  = labType === 'wet' ? '#2266cc' : '#8a6a10';
-        this.destLabel.setText(`→ ${labName} ${labIcon}`).setStyle({color: labCol});
+        const labName = labType === 'wet' ? 'WET LAB' : 'DRY LAB';
+        const labCol  = labType === 'wet' ? TH.wetS : TH.dryS;
+        this.destLabel.setText(`NEXT › ${labName}`).setStyle({color: labCol});
       } else if (prepped) {
         const pj = this.active.find(a => a.id === prepped.jobId);
         const bi = pj ? this.beamlineTechs.indexOf(pj.tech) : -1;
-        this.destLabel.setText(bi >= 0 ? `→ BL-${bi+1} Exp. Setup` : '').setStyle({color: bi >= 0 ? BL_TXT[bi] : '#888888'});
+        this.destLabel.setText(bi >= 0 ? `NEXT › BL-${bi+1} HUTCH` : '').setStyle({color: bi >= 0 ? BL_TXT[bi] : TH.ink3});
       } else if (done) {
         const bi = done.expBlIdx;
-        this.destLabel.setText(`→ BL-${bi+1} Control Room`).setStyle({color: BL_TXT[bi] ?? '#888888'});
+        this.destLabel.setText(`NEXT › BL-${bi+1} CONTROL ROOM`).setStyle({color: BL_TXT[bi] ?? TH.ink3});
       } else {
         this.destLabel.setText('');
       }
@@ -2065,17 +2313,17 @@ class GameScene extends Phaser.Scene {
           const lt = item.labType || 'dry';
           stageIcon = lt === 'wet' ? 'W' : 'D';
           // Colour raw sample dots by lab type
-          _blCol = lt === 'wet' ? 0x2266cc : 0xaa8822;
+          _blCol = lt === 'wet' ? TH.wet : TH.dry;
         } else {
-          stageIcon = {prepped:'P',exp_setup_done:'🔒'}[item.stage]||'?';
+          stageIcon = {prepped:'P',exp_setup_done:'S'}[item.stage]||'?';
           if (item.degradeMs !== undefined) {
             stageIcon = '❄';
             const low = item.degradeMs <= item.degradeTotal * RULES.hazards.degradation.warnAt;
-            if (low && Math.floor(this.time.now / 250) % 2 === 0) _blCol = 0xdd2211;
+            if (low && Math.floor(this.time.now / 250) % 2 === 0) _blCol = TH.red;
           }
         }
-        d.setPosition(this.px-12+i*14,this.py-26).setFillStyle(_blCol).setVisible(true);
-        t.setPosition(this.px-12+i*14,this.py-26).setText(stageIcon).setVisible(true);
+        d.setPosition(this.px-15+i*15,this.py-30).setFillStyle(_blCol).setVisible(true);
+        t.setPosition(this.px-15+i*15,this.py-30).setText(stageIcon).setVisible(true);
       } else {
         d.setVisible(false); t.setVisible(false);
       }
@@ -2093,7 +2341,7 @@ class GameScene extends Phaser.Scene {
         const { cx, cy, w, h, rad } = geo;
         const cos = Math.cos(rad), sin = Math.sin(rad);
         const c = [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y]) => ({ x: cx + x*cos - y*sin, y: cy + x*sin + y*cos }));
-        this.roomHighlightG.fillStyle(0xdd2211, alpha + 0.1);
+        this.roomHighlightG.fillStyle(TH.red, alpha + 0.1);
         this.roomHighlightG.fillTriangle(c[0].x, c[0].y, c[1].x, c[1].y, c[2].x, c[2].y);
         this.roomHighlightG.fillTriangle(c[0].x, c[0].y, c[2].x, c[2].y, c[3].x, c[3].y);
       }
@@ -2107,13 +2355,13 @@ class GameScene extends Phaser.Scene {
           // Highlight the correct prep lab
           const lt = item.labType || 'dry';
           targetKey = lt === 'wet' ? 'prep' : 'prep2';
-          col = lt === 'wet' ? 0x2266cc : 0xaa8822;
+          col = lt === 'wet' ? TH.wet : TH.dry;
           // Prep stations are small boxes, draw directly
           const st = this.stDefs[targetKey];
           if (st) {
             this.roomHighlightG.fillStyle(col, alpha);
             this.roomHighlightG.fillRoundedRect(st.x - st.w/2 - 4, st.y - st.h/2 - 4, st.w + 8, st.h + 8, 8);
-            this.roomHighlightG.lineStyle(2, col, alpha + 0.2);
+            this.roomHighlightG.lineStyle(2, col, alpha + 0.45);
             this.roomHighlightG.strokeRoundedRect(st.x - st.w/2 - 4, st.y - st.h/2 - 4, st.w + 8, st.h + 8, 8);
           }
           continue;
@@ -2138,6 +2386,8 @@ class GameScene extends Phaser.Scene {
           corners[0].x, corners[0].y, corners[1].x, corners[1].y, corners[2].x, corners[2].y);
         this.roomHighlightG.fillTriangle(
           corners[0].x, corners[0].y, corners[2].x, corners[2].y, corners[3].x, corners[3].y);
+        this.roomHighlightG.lineStyle(2, col, alpha + 0.45);
+        this.roomHighlightG.strokePoints(corners, true);
       }
     }
 
@@ -2192,8 +2442,8 @@ class GameScene extends Phaser.Scene {
   }
 
   renderWorld() {
-    // ── Station highlights ──
-    if (this.roomHighlightG) this.roomHighlightG.clear();
+    // ── Station highlights ── (renderPlayer runs first and clears this layer)
+    this.drawBeamFx();
     for(const [k,st] of Object.entries(this.stDefs)){
       const near = this.isPointInSt(st, this.px, this.py);
       let busy = false;
@@ -2209,7 +2459,7 @@ class GameScene extends Phaser.Scene {
       if (near && this.roomGeo && this.roomHighlightG) {
         const rg = this.roomGeo.find(r => r.key === k);
         if (rg) {
-          this.roomHighlightG.lineStyle(3, 0xe07000, 1);
+          this.roomHighlightG.lineStyle(3, TH.beam, 0.95);
           const cos = Math.cos(rg.rad), sin = Math.sin(rg.rad);
           const c = [[-rg.w/2,-rg.h/2],[rg.w/2,-rg.h/2],[rg.w/2,rg.h/2],[-rg.w/2,rg.h/2]].map(([x,y])=>({
             x: rg.cx + x*cos - y*sin, y: rg.cy + x*sin + y*cos
@@ -2231,17 +2481,29 @@ class GameScene extends Phaser.Scene {
 
     // ── Proximity prompt ──
     const prompt=this.getPrompt();
-    this.promptTxt.setText(prompt);
+    if (prompt !== this._lastPrompt) {
+      this._lastPrompt = prompt;
+      const keyed = prompt.startsWith('[Space] ');
+      const body = keyed ? prompt.slice(8) : prompt;
+      this.promptTxt.setText(body);
+      const cx = this.BOARD_W + this.PLAY_W / 2;
+      const kw = keyed ? this.promptKey.width + 10 : 0;
+      const w = (this.promptTxt.width || body.length * 7) + kw + 28;
+      this.promptBg.setVisible(!!prompt).setSize(w, 34).setDisplaySize(w, 34);
+      this.promptKey.setVisible(keyed).setX(cx - w / 2 + 14 + this.promptKey.width / 2);
+      this.promptTxt.setX(cx + kw / 2);
+      this.promptTxt.setColor(keyed ? TH.ink : TH.ink2);
+    }
 
     // ── Progress bar (experiment setup action or station processing) ──
     if(this.doingExpSetup && this.activeExpSetupIdx >= 0){
       const _lockSt = this.stDefs[this.beamlines[this.activeExpSetupIdx].lockKey];
       const _lbx = _lockSt.boxCX - 30, _lby = _lockSt.boxCY + 26;
       const _nearLock = Phaser.Math.Distance.Between(this.px, this.py, _lockSt.boxCX, _lockSt.boxCY) < 62;
-      this.expSetupBar.setPosition(_lbx, _lby)
+      this.expSetupBar.setPosition(_lbx, _lby + 4)
         .setFraction(this.expSetupProg)
-        .setFillStyle(_nearLock ? 0xdd4433 : 0xccaa44)
-        .setLabel('SETUP', '#1a3a5a')
+        .setFillStyle(_nearLock ? TH.amber : 0x8a7a55)
+        .setLabel(_nearLock ? 'ALIGNING' : 'PAUSED', _nearLock ? TH.amberS : TH.ink3)
         .show();
     } else {
       this.expSetupBar.hide();
@@ -2249,8 +2511,14 @@ class GameScene extends Phaser.Scene {
 
     // ── Ring stability bar ──
     const rs=Math.max(0,Math.min(100,this.ringStab));
-    this.rFill.setDisplaySize(158*rs/100,12).setFillStyle(rs>60?0x44bb44:rs>30?0xddaa44:0xff4444);
+    const rCol = rs>60?TH.green:rs>30?TH.amber:TH.red;
+    this.rFill.setDisplaySize(Math.max(1, 158*rs/100),12).setFillStyle(rCol);
     this.rPct.setText(`${Math.round(rs)}%`);
+    const rKey = this.beamDump ? 'DUMP' : `${Math.round(rs)}%`;
+    if (this.ringCenterTxt && this._ringKey !== rKey + rCol) {
+      this._ringKey = rKey + rCol;
+      this.ringCenterTxt.setText(rKey).setColor(this.beamDump ? TH.redS : hexS(rCol));
+    }
   }
 
   // Returns a context-sensitive prompt for what Space will do
@@ -2355,17 +2623,25 @@ class GameScene extends Phaser.Scene {
         const total = s.total || (isMeas ? (DUR_MEAS_MIN+DUR_MEAS_MAX)/2*1000 : (DUR_PREP_MIN+DUR_PREP_MAX)/2*1000);
         const frac = Math.min(1, Math.max(0, (total - Math.max(0, s.remaining)) / total));
         const paused = !playerNear && started;
-        const label = s.jammed ? `JAMMED — REALIGN IN HUTCH ${Math.ceil(s.jamLeftMs / 1000)}s` : isMeas ? `ACQUIRING DATA` : 'PREP';
+        const label = s.jammed ? `JAMMED — REALIGN ${Math.ceil(s.jamLeftMs / 1000)}s` : paused ? 'PAUSED' : isMeas ? `ACQUIRING` : 'PREPPING';
         bar.setFraction(frac)
-           .setFillStyle(s.jammed ? 0xdd3322 : !started ? 0x8899aa : paused ? 0xccaa44 : 0x44ccaa)
-           .setLabel(label, s.jammed ? '#7a0a00' : '#1a3a5a')
+           .setFillStyle(s.jammed ? TH.red : !started ? 0x6f899b : paused ? 0x8a7a55 : isMeas ? TH.cyan : (st.labType === 'wet' ? TH.wet : TH.dry))
+           .setLabel(label, s.jammed ? TH.redS : paused ? TH.ink3 : TH.ink)
            .show();
       } else if (bar) {
         bar.hide();
       }
 
       if (rdy) {
+        // Celebrate the moment a station becomes ready.
+        if (ready && !rdy._wasReady) {
+          const rx = st.boxCX !== undefined ? st.boxCX : st.x, ry = st.boxCY !== undefined ? st.boxCY : st.y;
+          TBFFx.ripple(this, rx, ry, TH.green, { r: 22 });
+          TBFSfx.play('ready');
+        }
+        rdy._wasReady = ready;
         rdy.setAlpha(ready ? 1 : 0).setDepth(27);
+        if (ready) rdy.setScale(1 + 0.05 * Math.sin(this.time.now / 160));
       }
     }
 
@@ -2396,10 +2672,26 @@ class GameScene extends Phaser.Scene {
 
   flash(msg,color='#1a7a3a'){
     if (this._actingRemote) { this.remoteFeedback = { msg, color, at: Date.now() }; return; }
-    if (!this.flashTxt || !this.flashBg) return;
-    this.statusTxt.setText(msg).setStyle({color});
+    if (!this.statusTxt) return;
+    // Classify the message by its colour so the toast and sound match the event.
+    const n = parseInt(String(color).replace('#', ''), 16) || 0;
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const kind = r > g * 1.35 && r > b ? (g > 110 ? 'warn' : 'bad') : g >= r && g > b ? 'good' : 'info';
+    const accent = { good: TH.green, bad: TH.red, warn: TH.amber, info: TH.cyan }[kind];
+    this.statusTxt.setText(msg).setStyle({color: TH.ink});
+    const w = (this.statusTxt.width || msg.length * 8) + 40;
+    this.toastBg.setSize(w, 36).setDisplaySize(w, 36).setStrokeStyle(1, accent, 0.9);
+    this.toastBar.setFillStyle(accent).setX(this.statusTxt.x - w / 2 + 2);
+    this.tweens.killTweensOf([this.toastBg, this.toastBar, this.statusTxt]);
+    [this.toastBg, this.toastBar, this.statusTxt].forEach(o => { o.setAlpha(1); });
+    this.statusTxt.setScale(0.92);
+    this.tweens.add({ targets: this.statusTxt, scale: 1, duration: 160, ease: 'Back.Out' });
+    TBFSfx.play({ good: 'success', bad: 'error', warn: 'error', info: 'click' }[kind]);
     if(this._ft) this._ft.remove();
-    this._ft=this.time.delayedCall(2800,()=>this.statusTxt.setText(''));
+    this._ft=this.time.delayedCall(2800,()=>{
+      this.tweens.add({ targets: [this.toastBg, this.toastBar, this.statusTxt], alpha: 0, duration: 300,
+        onComplete: () => this.statusTxt.setText('') });
+    });
   }
 
   // Claim the first free NPC slot index for a newly-activated job.
@@ -2545,7 +2837,7 @@ class GameScene extends Phaser.Scene {
     j.totalSamples -= 1;
     const repLoss = Math.max(1, Math.round(j.rep * 0.5 / total));
     this.reputation = Math.max(0, this.reputation - repLoss);
-    this.repTxt.setText(`⭐ ${this.reputation} rep`);
+    this.repTxt.setText(`${this.reputation} rep`);
     this.flash(`🫠 ${j.name} sample degraded and was lost  −${repLoss} rep`, '#ff4433');
     if (j.totalSamples <= 0) {
       this.proposalLog.push({
@@ -2561,7 +2853,7 @@ class GameScene extends Phaser.Scene {
       this.reputation += j.rep;
       this.cycleProposalsDone++;
       this.cycleRepEarned += j.rep;
-      this.repTxt.setText(`⭐ ${this.reputation} rep`);
+      this.repTxt.setText(`${this.reputation} rep`);
       this.proposalLog.push({
         year: this.year, cycle: this.cycle, cycleInYear: this.cycleInYear,
         name: j.name, tech: j.tech, labType: j.labType || 'dry',
@@ -2594,7 +2886,7 @@ class GameScene extends Phaser.Scene {
     // Rep penalty: proportional to fraction of samples lost
     const repLoss = Math.max(1, Math.round(totalLost / originalTotal * j.rep * 0.5));
     this.reputation = Math.max(0, this.reputation - repLoss);
-    this.repTxt.setText(`⭐ ${this.reputation} rep`);
+    this.repTxt.setText(`${this.reputation} rep`);
     // Free the NPC slot — queued proposals do NOT auto-promote; player must accept via right panel
     this._releaseNpcSlot(j.npcSlot);
     j.npcSlot = -1;
@@ -2676,7 +2968,7 @@ class GameScene extends Phaser.Scene {
     const buttons = [
       { label: '⏩ Cycle',  action: () => { this.yearTimer = 0; this.endYear(); } },
       { label: '+$100k',    action: () => { this.funding += 100000; } },
-      { label: '+20 ⭐',   action: () => { this.reputation += 20; this.repTxt.setText(`⭐ ${this.reputation} rep`); } },
+      { label: '+20 ⭐',   action: () => { this.reputation += 20; this.repTxt.setText(`${this.reputation} rep`); } },
       { label: '+1 Cy',     action: () => this._devAdvanceCycle() },
       { label: '+1 Yr',     action: () => this._devAdvanceYear() },
       { label: '1×',        action: () => this._cycleDevSpeed() },
@@ -2837,22 +3129,26 @@ function clearStats() {
 
 window.coop?.installScenes([TutorialScene, ProposalReviewScene, GameScene, CycleEndScene, YearEndScene]);
 
-const game = new Phaser.Game({
-  type:Phaser.AUTO,
-  backgroundColor:'#101e32',
-  parent:'game-container',
-  scene:[BootScene,TutorialScene,ProposalReviewScene,GameScene,CycleEndScene,YearEndScene],
-  scale:{
-    mode:Phaser.Scale.FIT,
-    autoCenter:Phaser.Scale.CENTER_BOTH,
-    width:GW,
-    height:GH,
-    resolution:DPR,
-  },
+// Boot once the typefaces are loaded (immediately where there is no font API).
+let game = null;
+tbfWhenFontsReady(() => {
+  game = new Phaser.Game({
+    type:Phaser.AUTO,
+    backgroundColor:'#07111b',
+    parent:'game-container',
+    scene:[BootScene,TutorialScene,ProposalReviewScene,GameScene,CycleEndScene,YearEndScene],
+    scale:{
+      mode:Phaser.Scale.FIT,
+      autoCenter:Phaser.Scale.CENTER_BOTH,
+      width:GW,
+      height:GH,
+      resolution:DPR,
+    },
+  });
+  window.game = game;
+  window.coop?.attach(game);
 });
-window.game = game;
-window.coop?.attach(game);
 
 window.addEventListener('resize', () => {
-  game.scale.refresh();
+  if (game) game.scale.refresh();
 });

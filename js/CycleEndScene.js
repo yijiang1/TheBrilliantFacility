@@ -48,35 +48,27 @@ class CycleEndScene extends Phaser.Scene {
   }
   create(){
     const d = this.d;
-    const g = this.add.graphics();
-    g.fillStyle(0xf4f7f7); g.fillRect(0,0,GW,GH);
-    g.fillStyle(0x14283b); g.fillRect(0,0,GW,64);
-    g.fillStyle(0x34b9ad); g.fillRect(0,62,GW,3);
-    // Separate the required decision from the optional shop.
-    g.fillStyle(0xffffff); g.fillRoundedRect(42,76,308,GH-142,10);
-    g.lineStyle(1,0xd5e2e5); g.strokeRoundedRect(42,76,308,GH-142,10);
-    g.fillStyle(0xffffff); g.fillRoundedRect(358,76,GW-378,GH-142,10);
-    g.lineStyle(1,0xd5e2e5); g.strokeRoundedRect(358,76,GW-378,GH-142,10);
-
-    this.add.text(GW/2,20,`CYCLE ${d.cycleInYear} / YEAR ${d.year} — COMPLETE`,
-      {font:'bold 20px Arial',color:'#f5fbfa',letterSpacing:2}).setOrigin(0.5);
-    this.add.text(GW/2,45,'CHOOSE ACTION  →  OPTIONAL UPGRADES  →  CONTINUE',
-      {font:'bold 11px Arial',color:'#8edbd2',letterSpacing:2}).setOrigin(0.5);
+    TBFFx.enter(this);
+    TBFUI.backdrop(this, { top: 68, glowX: GW * 0.62, glowY: GH * 0.5 });
+    TBFUI.header(this, `CYCLE ${d.cycleInYear} COMPLETE`, 'CHOOSE ACTION  ›  OPTIONAL UPGRADES  ›  CONTINUE');
     if (d.cycleInYear===3)
-      this.add.text(GW-24,44,'✦ YEAR END ✦',
-        {font:'bold 11px Arial',color:'#f2ca83',letterSpacing:2}).setOrigin(1,0.5);
+      this.add.text(GW-24,34,'YEAR END',
+        {font:fD(11,700),color:'#071521',backgroundColor:TH.amberS,padding:{x:8,y:4},letterSpacing:2}).setOrigin(1,0.5);
+    // Separate the required decision from the optional shop.
+    TBFUI.panel(this, 42, 80, 308, GH-148, { radius: 10, accent: TH.cyan });
+    TBFUI.panel(this, 358, 80, GW-378, GH-148, { radius: 10, accent: TH.violet });
 
     // Quick stats (left column)
     const LX = 60, SY = 80;
-    this.add.text(LX,SY,'CYCLE RESULTS',{font:'bold 12px Arial',color:'#718792',letterSpacing:2});
+    this.add.text(LX,SY+6,'CYCLE RESULTS',{font:fD(12,700),color:TH.ink3,letterSpacing:2});
     const stats=[
       [`Samples done:`,  String(d.yearSamples)],
-      [`Reputation:`,    `⭐ ${d.reputation}`],
+      [`Reputation:`,    `★ ${d.reputation}`],
       [`Ring stability:`,`${Math.round(d.ringBase)}%`],
     ];
     stats.forEach(([k,v],i)=>{
-      this.add.text(LX,    SY+22+i*20, k, {font:'13px Arial',color:'#3a5a7a'});
-      const valTxt = this.add.text(LX+160,SY+22+i*20, v, {font:'bold 13px Arial',color:'#0d2a4a'});
+      this.add.text(LX,    SY+28+i*21, k, {font:fB(13,500),color:TH.ink2});
+      const valTxt = this.add.text(LX+272,SY+28+i*21, v, {font:fD(14,700),color:TH.ink}).setOrigin(1,0);
       if (i === 1) this.repValTxt = valTxt; // reputation row — keep ref for live update
     });
 
@@ -84,17 +76,17 @@ class CycleEndScene extends Phaser.Scene {
 
     // Penalties
     if(d.penalties&&d.penalties.length>0){
-      this.add.text(LX,nextY,'Unfulfilled:',{font:'12px Arial',color:'#cc2200'});
+      this.add.text(LX,nextY,'Unfulfilled:',{font:fB(12,600),color:TH.redS});
       d.penalties.forEach((p,i)=>
         this.add.text(LX+110,nextY+i*14,`${p.name} ${p.penalty} rep`,
-          {font:'12px Arial',color:'#cc4422'}));
+          {font:fB(12,500),color:TH.redS}));
       nextY += 20 + d.penalties.length * 14;
     }
 
     // Cycle analytics (auto-instrumentation)
     if (d.proposalsDone !== undefined) {
-      this.add.text(LX, nextY, '── CYCLE ANALYTICS ──',
-        {font:'10px Arial', color:'#6a9abb', letterSpacing:1});
+      this.add.text(LX, nextY, 'CYCLE ANALYTICS',
+        {font:fD(10,700), color:TH.ink3, letterSpacing:2});
       const effTime   = d.yearSamples > 0 ? (CYCLE_SEC / d.yearSamples).toFixed(1) : '—';
       const repPerSmp = d.yearSamples > 0 ? ((d.repEarned||0) / d.yearSamples).toFixed(1) : '—';
       const aRows = [
@@ -102,7 +94,7 @@ class CycleEndScene extends Phaser.Scene {
         `${effTime}s/samp  ·  ${repPerSmp} rep/samp`,
       ];
       aRows.forEach((v, i) => {
-        this.add.text(LX, nextY+14+i*16, v, {font:'bold 11px Arial', color:'#0d2a4a'});
+        this.add.text(LX, nextY+15+i*16, v, {font:fB(11,600), color:TH.ink2});
       });
       nextY += 14 + aRows.length * 16 + 18;
     }
@@ -116,16 +108,18 @@ class CycleEndScene extends Phaser.Scene {
       {min:0,txt:'❌ No publication'},
     ];
     const out=outcomes.find(o=>d.yearSamples>=o.min);
-    this.add.text(LX,nextY,out.txt,{font:'13px Arial',color:'#6a4400'});
+    const outIco = this.add.graphics();
+    TBFIcon.draw(outIco, d.yearSamples > 0 ? 'doc' : 'warn', LX + 8, nextY + 9, 14, d.yearSamples > 0 ? TH.amber : TH.red);
+    this.add.text(LX + 22, nextY + 9, out.txt, {font:fB(13,600),color:d.yearSamples > 0 ? TH.amberS : TH.redS}).setOrigin(0,0.5);
     nextY += 28;
 
 
     // ── BETWEEN-CYCLE ACTION CHOICE ──────────────────────────
     const AY = nextY;
-    this.add.circle(LX+12,AY+10,12,0x198f82);
-    this.add.text(LX+12,AY+10,'1',{font:'bold 13px Arial',color:'#ffffff'}).setOrigin(0.5);
-    this.add.text(LX+32, AY+2, 'CHOOSE AN ACTION', {font:'bold 14px Arial',color:'#173f57',letterSpacing:1});
-    this.add.text(LX+32, AY+20, 'Required before continuing', {font:'bold 10px Arial',color:'#b05b35'});
+    this.add.circle(LX+12,AY+10,12,TH.cyan);
+    this.add.text(LX+12,AY+10,'1',{font:fD(13,700),color:'#071521'}).setOrigin(0.5);
+    this.add.text(LX+32, AY+2, 'CHOOSE AN ACTION', {font:fD(14,700),color:TH.ink,letterSpacing:1});
+    this.add.text(LX+32, AY+20, 'Required before continuing', {font:fB(10,600),color:TH.amberS});
 
     this.actionChosen = false;
     const repGain = Math.min(RULES.paper.max, RULES.paper.base + (d.yearSamples || 0) * RULES.paper.perSample);
@@ -143,18 +137,18 @@ class CycleEndScene extends Phaser.Scene {
 
     const actions = [
       {
-        key: 'paper', icon: '📄', label: 'Write Paper',
+        key: 'paper', icon: 'doc', label: 'Write Paper',
         desc: `+${repGain} reputation`,
         available: true,
         selectMode: false,
         apply: () => {
           this.d.reputation = (this.d.reputation || 0) + repGain;
-          if (this.repValTxt) this.repValTxt.setText(`⭐ ${this.d.reputation}`).setStyle({color:'#0a8a2a'});
+          if (this.repValTxt) { this.repValTxt.setText(`★ ${this.d.reputation}`).setStyle({color:TH.greenS}); TBFFx.squash(this, this.repValTxt, 0.85); }
           return `✓ Paper published! +${repGain} rep (now ${this.d.reputation})`;
         },
       },
       {
-        key: 'train', icon: '🎓', label: 'Train Postdoc',
+        key: 'train', icon: 'cap', label: 'Train Postdoc',
         desc: trainDesc(),
         available: canTrain,
         // selectMode=true when >1 trainable postdoc so the player picks
@@ -178,68 +172,72 @@ class CycleEndScene extends Phaser.Scene {
     actions.forEach((act, i) => {
       const cx = LX + i * (CW + 12);
       const cy = AY + 42;
-      const bg = this.add.rectangle(cx, cy, CW, CH, act.available ? 0xeaf7f3 : 0xeeeeee)
-        .setOrigin(0, 0).setStrokeStyle(act.available ? 3 : 1, act.available ? 0x219b89 : 0xcccccc);
-      const icon = this.add.text(cx + CW/2, cy + 16, act.icon, {font:'24px Arial'}).setOrigin(0.5);
-      const lbl = this.add.text(cx + CW/2, cy + 42, act.label, {font:'bold 12px Arial', color: act.available ? '#1a5a8a' : '#999999'}).setOrigin(0.5);
-      const dsc = this.add.text(cx + CW/2, cy + 58, act.desc, {font:'10px Arial', color: act.available ? '#2a7a3a' : '#999999', wordWrap:{width:CW-10}, align:'center'}).setOrigin(0.5, 0);
+      const bg = this.add.rectangle(cx, cy, CW, CH, act.available ? TH.bg3 : TH.bg1)
+        .setOrigin(0, 0).setStrokeStyle(act.available ? 2 : 1, act.available ? TH.cyan : TH.line);
+      const icon = this.add.graphics();
+      TBFIcon.draw(icon, act.icon, cx + CW/2, cy + 18, 20, act.available ? TH.cyan : TH.ink3);
+      const lbl = this.add.text(cx + CW/2, cy + 42, act.label, {font:fD(13,700), color: act.available ? TH.ink : TH.ink3}).setOrigin(0.5);
+      const dsc = this.add.text(cx + CW/2, cy + 56, act.desc, {font:fB(10,500), color: act.available ? TH.greenS : TH.ink3, wordWrap:{width:CW-10}, align:'center'}).setOrigin(0.5, 0);
       const selectHint = this.add.text(cx + CW/2, cy + CH - 10, act.available ? 'CLICK TO SELECT' : 'UNAVAILABLE',
-        {font:'bold 9px Arial', color: act.available ? '#167b6e' : '#aaaaaa', letterSpacing:1}).setOrigin(0.5);
-      const result = this.add.text(cx + CW/2, cy + CH + 6, '', {font:'bold 10px Arial', color:'#0a8a5a'}).setOrigin(0.5);
+        {font:fD(9,700), color: act.available ? TH.cyanS : TH.ink3, letterSpacing:1}).setOrigin(0.5);
+      const result = this.add.text(cx + CW/2, cy + CH + 8, '', {font:fB(10,600), color:TH.greenS}).setOrigin(0.5);
 
       const completeChoice = (msg) => {
         this.actionChosen = true;
         result.setText(msg);
-        bg.setFillStyle(0xd0f0d0).setStrokeStyle(2, 0x2a9a2a);
-        selectHint.setText('✓ SELECTED').setStyle({color:'#167b42'});
+        bg.setFillStyle(0x123a33).setStrokeStyle(2, TH.green);
+        selectHint.setText('✓ SELECTED').setStyle({color:TH.greenS});
+        TBFSfx.play('success');
+        TBFFx.burst(this, cx + CW/2, cy + CH/2, TH.green, { n: 12, dist: 40 });
         this.actionCards.forEach((c, j) => {
           if (j === i) return;
-          c.bg.setFillStyle(0xeeeeee).setStrokeStyle(1, 0xcccccc);
-          c.lbl.setStyle({color:'#999999'});
+          c.bg.setFillStyle(TH.bg1).setStrokeStyle(1, TH.line);
+          c.lbl.setStyle({color:TH.ink3});
           c.icon.setAlpha(0.4);
-          c.selectHint.setText('NOT SELECTED').setStyle({color:'#aaaaaa'});
+          c.selectHint.setText('NOT SELECTED').setStyle({color:TH.ink3});
         });
-        this.contBtnBg.setFillStyle(0x198f82).setStrokeStyle(2, 0x32b9a7);
+        this.contBtnBg.setFillStyle(TH.cyan).setStrokeStyle(1, TH.beam);
+        this.contGlow.setVisible(true);
         const nextCycleNo = (this.d.cycleInYear % 3) + 1;
         const nextYearNo = nextCycleNo === 1 ? this.d.year + 1 : this.d.year;
-        this.contBtn.setText(`3   CONTINUE TO CYCLE ${nextCycleNo} / YEAR ${nextYearNo}  ▶`).setStyle({color:'#ffffff'});
+        this.contBtn.setText(`CONTINUE TO YEAR ${nextYearNo} · CYCLE ${nextCycleNo}  ›`).setStyle({color:'#071521'});
         this.contBtn.setInteractive({useHandCursor:true});
         this.contBtnBg.setInteractive({useHandCursor:true});
-        this.contBtn.on('pointerover',()=>this.contBtnBg.setFillStyle(0x22aa9a));
-        this.contBtn.on('pointerout', ()=>this.contBtnBg.setFillStyle(0x198f82));
+        this.contBtn.on('pointerover',()=>{ this.contBtnBg.setFillStyle(TH.beam); TBFSfx.play('hover'); });
+        this.contBtn.on('pointerout', ()=>this.contBtnBg.setFillStyle(TH.cyan));
         this.contBtn.on('pointerdown',()=>this.nextScene());
         this.contBtnBg.on('pointerdown',()=>this.nextScene());
       };
 
       if (act.available) {
         bg.setInteractive({useHandCursor:true});
-        bg.on('pointerover', () => { if (!this.actionChosen) bg.setFillStyle(0xd6f1eb); });
-        bg.on('pointerout', () => { if (!this.actionChosen) bg.setFillStyle(0xeaf7f3); });
+        bg.on('pointerover', () => { if (!this.actionChosen) { bg.setFillStyle(TH.bg4); TBFSfx.play('hover'); } });
+        bg.on('pointerout', () => { if (!this.actionChosen) bg.setFillStyle(TH.bg3); });
         bg.on('pointerdown', () => {
           if (this.actionChosen) return;
 
           if (act.selectMode) {
             // Show postdoc-selection sub-panel below the action cards
-            bg.setFillStyle(0xd0e4f8);
+            bg.setFillStyle(TH.bg4);
             result.setText('Choose postdoc ↓');
             this._pdSelectObjs.forEach(o => o.destroy());
             this._pdSelectObjs = [];
 
             const selY = cy + CH + 26;
             const prompt = this.add.text(cx, selY, 'Train which postdoc?',
-              {font:'10px Arial', color:'#335577'}).setOrigin(0, 0);
+              {font:fB(10,600), color:TH.ink2}).setOrigin(0, 0);
             this._pdSelectObjs.push(prompt);
 
             act.selectOptions.forEach((opt, si) => {
               const bx = cx + si * 72;
               const by = selY + 16;
-              const sbg = this.add.rectangle(bx, by, 66, 26, 0xfafcff)
-                .setOrigin(0, 0).setStrokeStyle(1, 0x2266cc);
+              const sbg = this.add.rectangle(bx, by, 66, 26, TH.bg3)
+                .setOrigin(0, 0).setStrokeStyle(1, TH.cyan);
               const stxt = this.add.text(bx + 33, by + 13, opt.name,
-                {font:'bold 10px Arial', color:'#1a5a8a'}).setOrigin(0.5);
+                {font:fD(10,700), color:TH.ink}).setOrigin(0.5);
               sbg.setInteractive({useHandCursor:true});
-              sbg.on('pointerover', () => sbg.setFillStyle(0xd0e4f8));
-              sbg.on('pointerout',  () => sbg.setFillStyle(0xfafcff));
+              sbg.on('pointerover', () => sbg.setFillStyle(TH.bg4));
+              sbg.on('pointerout',  () => sbg.setFillStyle(TH.bg3));
               sbg.on('pointerdown', () => {
                 this._pdSelectObjs.forEach(o => o.destroy());
                 this._pdSelectObjs = [];
@@ -257,21 +255,17 @@ class CycleEndScene extends Phaser.Scene {
 
     // ── UPGRADE SHOP (right side) ────────────────────────────
     const RX = 370;
-    this.add.circle(RX+12,SY+10,12,0x5278bb);
-    this.add.text(RX+12,SY+10,'2',{font:'bold 13px Arial',color:'#ffffff'}).setOrigin(0.5);
-    this.add.text(RX+32,SY+2,'OPTIONAL UPGRADES',{font:'bold 14px Arial',color:'#173f57',letterSpacing:1});
+    this.add.circle(RX+12,SY+10,12,TH.violet);
+    this.add.text(RX+12,SY+10,'2',{font:fD(13,700),color:'#071521'}).setOrigin(0.5);
+    this.add.text(RX+32,SY+2,'OPTIONAL UPGRADES',{font:fD(14,700),color:TH.ink,letterSpacing:1});
     this.add.text(RX+32,SY+21,'Buy what you can afford, or save your funding for later.',
-      {font:'11px Arial',color:'#607985'});
-    this.fundingTxt = this.add.text(GW-30,SY+8,`💰 ${fmtK(this.funding)} AVAILABLE`,
-      {font:'bold 13px Arial',color:'#7a5000',backgroundColor:'#fff4d6',padding:{x:9,y:5}}).setOrigin(1,0.5);
-
-    // Divider
-    g.lineStyle(1,0xccddee);
-    g.lineBetween(RX-12,SY-4,RX-12,GH-60);
+      {font:fB(11,500),color:TH.ink3});
+    this.fundingTxt = this.add.text(GW-30,SY+8,`$${fmtK(this.funding)} AVAILABLE`,
+      {font:fD(13,700),color:TH.greenS,backgroundColor:'#0d2a24',padding:{x:10,y:6}}).setOrigin(1,0.5);
 
     const PREP_LABS = [
-      { pk:'prep',  label:'Wet Lab 🧪' },
-      { pk:'prep2', label:'Dry Lab 🔩' },
+      { pk:'prep',  label:'Wet Lab' },
+      { pk:'prep2', label:'Dry Lab' },
     ];
     const BL_LABELS = (d.beamlineTechs || ['BL-1','BL-2','BL-3','BL-4'])
       .map((tech, i) => ({ idx:i, label:`BL-${i+1} (${tech})` }));
@@ -350,9 +344,9 @@ class CycleEndScene extends Phaser.Scene {
     if (this.newFundingMsg) {
       const [grantLine, breakdownLine] = this.newFundingMsg.split('\n');
       const BW = GW - RX - 8;
-      this.add.rectangle(RX-8, SY+36, BW, 32, 0xfef8e0).setOrigin(0,0).setStrokeStyle(1,0xccaa44);
-      this.add.text(RX+6, SY+40, grantLine,    {font:'bold 11px Arial', color:'#7a5500'}).setOrigin(0,0);
-      this.add.text(RX+6, SY+54, breakdownLine,{font:'10px Arial',      color:'#9a7520'}).setOrigin(0,0);
+      this.add.rectangle(RX-4, SY+36, BW - 20, 32, 0x2a2210).setOrigin(0,0).setStrokeStyle(1,TH.amber);
+      this.add.text(RX+6, SY+40, grantLine,    {font:fB(11,700), color:TH.amberS}).setOrigin(0,0);
+      this.add.text(RX+6, SY+54, breakdownLine,{font:fB(10,500), color:TH.ink2}).setOrigin(0,0);
       cardOffsetY = 74;
     }
 
@@ -361,15 +355,15 @@ class CycleEndScene extends Phaser.Scene {
     this.shopTab = 'lab';
     this.tabBtns = [];
     if (hasRobotTab) {
-      [['lab', '🧪 LAB'], ['robots', '🤖 ROBOTS']].forEach(([tab, name], ti) => {
+      [['lab', 'LAB'], ['robots', 'ROBOTS']].forEach(([tab, name], ti) => {
         const tx = RX + ti * 132, ty = SY + cardOffsetY;
-        const tbg = this.add.rectangle(tx, ty, 124, 24, 0xffffff).setOrigin(0, 0).setStrokeStyle(1, 0x9ab4c4);
-        const ttx = this.add.text(tx + 62, ty + 12, name, {font:'bold 12px Arial', color:'#1a5a8a'}).setOrigin(0.5);
+        const tbg = this.add.rectangle(tx, ty, 124, 26, TH.bg1).setOrigin(0, 0).setStrokeStyle(1, TH.line);
+        const ttx = this.add.text(tx + 62, ty + 13, name, {font:fD(12,700), color:TH.ink2, letterSpacing:2}).setOrigin(0.5);
         tbg.setInteractive({useHandCursor:true});
-        tbg.on('pointerdown', () => this.showShopTab(tab));
+        tbg.on('pointerdown', () => { TBFSfx.play('click'); this.showShopTab(tab); });
         this.tabBtns.push({tab, tbg, ttx, name});
       });
-      this.robotTabNote = this.add.text(RX + 270, SY + cardOffsetY + 12, '', {font:'11px Arial', color:'#4a7a6a'}).setOrigin(0, 0.5);
+      this.robotTabNote = this.add.text(RX + 270, SY + cardOffsetY + 13, '', {font:fB(11,600), color:TH.greenS}).setOrigin(0, 0.5);
       cardOffsetY += 32;
     }
     const tabIndex = { lab: 0, robots: 0 };
@@ -382,41 +376,46 @@ class CycleEndScene extends Phaser.Scene {
       const ux  = RX + col * (CARD_W + COL_GAP);
       const uy  = SY + cardOffsetY + row * ROW_H;
 
-      const bg    = this.add.rectangle(ux, uy, CARD_W, CARD_H, 0xfafcff)
-                             .setOrigin(0, 0).setStrokeStyle(1, 0xaabbcc);
-      const lbl   = this.add.text(ux + 12, uy + 11, u.label,
-                      {font:'bold 14px Arial', color:'#1a5a8a'});
+      const bg    = this.add.rectangle(ux, uy, CARD_W, CARD_H, TH.bg3)
+                             .setOrigin(0, 0).setStrokeStyle(1, TH.line);
+      const lbl   = this.add.text(ux + 12, uy + 10, u.label,
+                      {font:fD(14,700), color:TH.ink});
       const getDesc = () => typeof u.desc === 'function' ? u.desc() : u.desc;
-      const dsc   = this.add.text(ux + 12, uy + 31, getDesc(),
-                      {font:'11px Arial', color:'#3a6a8a',
-                       wordWrap:{width: CARD_W - 80}});
-      const cst   = this.add.text(ux + 12, uy + CARD_H - 19, `💰 ${fmtK(u.cost)}`,
-                      {font:'bold 12px Arial', color:'#9a6600'});
-      const btn   = this.add.text(ux + CARD_W - 10, uy + CARD_H / 2 + 6, '[ BUY ]',
-                      {font:'bold 13px Arial', color:'#0a8a5a'}).setOrigin(1, 0.5);
-      const ownedLabel = u.ownedLabel ?? (typeof u.desc === 'function' ? '✗ MAX' : '✓ OWNED');
-      const owned = this.add.text(ux + CARD_W - 10, uy + CARD_H / 2 + 6, ownedLabel,
-                      {font:'bold 12px Arial', color:'#4a9a6a'}).setOrigin(1, 0.5).setAlpha(0);
+      const dsc   = this.add.text(ux + 12, uy + 30, getDesc(),
+                      {font:fB(11,500), color:TH.ink2, lineSpacing:1,
+                       wordWrap:{width: CARD_W - 112}});
+      // Price sits under the buy button so descriptions get the full height.
+      const cst   = this.add.text(ux + CARD_W - 12, uy + CARD_H - 15, `$${fmtK(u.cost)}`,
+                      {font:fD(13,700), color:TH.amberS}).setOrigin(1, 0.5);
+      const btn   = this.add.text(ux + CARD_W - 12, uy + CARD_H / 2 - 2, 'BUY  ›',
+                      {font:fD(12,700), color:'#071521', backgroundColor:hexS(TH.green), padding:{x:10,y:6}}).setOrigin(1, 0.5);
+      const ownedLabel = u.ownedLabel ?? (typeof u.desc === 'function' ? '✕ MAX' : '✓ OWNED');
+      const owned = this.add.text(ux + CARD_W - 12, uy + CARD_H / 2 - 2, ownedLabel,
+                      {font:fD(11,700), color:TH.ink3}).setOrigin(1, 0.5).setAlpha(0);
 
       bg.setInteractive({useHandCursor:true});
       btn.setInteractive({useHandCursor:true});
       const doClick = () => {
         if (!u.canBuy()) { return; }
         if (this.funding - this.spent < u.cost) {
-          this.fundingTxt.setText(`💰 ${fmtK(this.funding-this.spent)} — NOT ENOUGH`).setStyle({color:'#cc3300'});
-          this.time.delayedCall(1200, () => this.fundingTxt.setText(`💰 ${fmtK(this.funding-this.spent)} AVAILABLE`).setStyle({color:'#7a5000'}));
+          this.fundingTxt.setText(`$${fmtK(this.funding-this.spent)}  NOT ENOUGH`).setStyle({color:TH.redS});
+          TBFSfx.play('error'); TBFFx.squash(this, this.fundingTxt, 0.9);
+          this.time.delayedCall(1200, () => this.fundingTxt.setText(`$${fmtK(this.funding-this.spent)} AVAILABLE`).setStyle({color:TH.greenS}));
           return;
         }
         this.spent += u.cost;
         u.apply();
         if (u.oncePerCycle) this.boughtThisCycle.add(u.key);
-        this.fundingTxt.setText(`💰 ${fmtK(this.funding-this.spent)} AVAILABLE`);
+        this.fundingTxt.setText(`$${fmtK(this.funding-this.spent)} AVAILABLE`);
         dsc.setText(getDesc());
+        TBFSfx.play('coin');
+        TBFFx.pop(this, ux + CARD_W - 50, uy + 18, `−$${fmtK(u.cost)}`, TH.amberS, { size: 13 });
+        TBFFx.squash(this, this.fundingTxt, 0.9);
         this.refreshUpgButtons();
       };
       bg.on('pointerdown', doClick); btn.on('pointerdown', doClick);
       bg.on('pointerover', () => {
-        if (u.canBuy() && this.funding - this.spent >= u.cost) bg.setFillStyle(0xe8f4ff);
+        if (u.canBuy() && this.funding - this.spent >= u.cost) { bg.setFillStyle(TH.bg4); TBFSfx.play('hover'); }
       });
       bg.on('pointerout',  () => this.refreshUpgButtons());
       this.upgButtons.push({u, bg, lbl, dsc, cst, btn, owned});
@@ -449,30 +448,32 @@ class CycleEndScene extends Phaser.Scene {
     saveStatRecord(_statRecord);
     sendTelemetry(_statRecord);
 
-    // Export / Clear stats buttons (dev tools)
-    const expBtn = this.add.text(LX, GH-44, '[ Export Stats JSON ]',
-      {font:'10px Arial', color:'#4a8aba'})
-      .setInteractive({useHandCursor:true});
-    expBtn.on('pointerover',  () => expBtn.setStyle({color:'#0060cc'}));
-    expBtn.on('pointerout',   () => expBtn.setStyle({color:'#4a8aba'}));
-    expBtn.on('pointerdown',  () => exportStats());
+    // Export / Clear stats buttons (developer tools, shown with ?dev in the URL)
+    const devMode = typeof location !== 'undefined' && /[?&]dev\b/.test(location.search || '');
+    if (devMode) {
+      const expBtn = this.add.text(LX, GH-44, '[ Export Stats JSON ]',
+        {font:fB(10,500), color:TH.ink3})
+        .setInteractive({useHandCursor:true});
+      expBtn.on('pointerover',  () => expBtn.setStyle({color:TH.cyanS}));
+      expBtn.on('pointerout',   () => expBtn.setStyle({color:TH.ink3}));
+      expBtn.on('pointerdown',  () => exportStats());
 
-    const clrBtn = this.add.text(LX, GH-30, '[ Clear Stats ]',
-      {font:'10px Arial', color:'#aa6644'})
-      .setInteractive({useHandCursor:true});
-    clrBtn.on('pointerover',  () => clrBtn.setStyle({color:'#cc2200'}));
-    clrBtn.on('pointerout',   () => clrBtn.setStyle({color:'#aa6644'}));
-    clrBtn.on('pointerdown',  () => { clearStats(); clrBtn.setText('[ Cleared ]'); });
+      const clrBtn = this.add.text(LX, GH-30, '[ Clear Stats ]',
+        {font:fB(10,500), color:TH.ink3})
+        .setInteractive({useHandCursor:true});
+      clrBtn.on('pointerover',  () => clrBtn.setStyle({color:TH.redS}));
+      clrBtn.on('pointerout',   () => clrBtn.setStyle({color:TH.ink3}));
+      clrBtn.on('pointerdown',  () => { clearStats(); clrBtn.setText('[ Cleared ]'); });
+    }
 
     // Continue button — starts disabled until an action is chosen.
-    this.contBtnBg = this.add.rectangle(GW/2, GH-36, 510, 44, 0xd4dcde)
-      .setStrokeStyle(1, 0xb9c5c8);
-    this.contBtn = this.add.text(GW/2, GH-36, '3   CHOOSE AN ACTION TO UNLOCK CONTINUE',
-      {font:'bold 14px Arial',color:'#718186',letterSpacing:1})
+    this.contGlow = this.add.rectangle(GW/2, GH-36, 532, 56, TH.cyan, 0).setVisible(false);
+    this.tweens.add({ targets: this.contGlow, alpha: { from: 0.05, to: 0.22 }, yoyo: true, repeat: -1, duration: 900 });
+    this.contBtnBg = this.add.rectangle(GW/2, GH-36, 520, 44, TH.bg3)
+      .setStrokeStyle(1, TH.line);
+    this.contBtn = this.add.text(GW/2, GH-36, 'CHOOSE AN ACTION TO CONTINUE',
+      {font:fD(15,700),color:TH.ink3,letterSpacing:2})
       .setOrigin(0.5);
-
-    this.add.text(GW/2,GH-10,'THE BRILLIANT FACILITY  —  M1 Prototype',
-      {font:'12px Arial',color:'#aabbcc'}).setOrigin(0.5);
 
     if (window._bot?.enabled) window._bot._onCycleSceneReady(this);
   }
@@ -507,7 +508,7 @@ class CycleEndScene extends Phaser.Scene {
     this.spent += entry.u.cost;
     entry.u.apply();
     if (entry.u.oncePerCycle) this.boughtThisCycle.add(entry.u.key);
-    this.fundingTxt.setText(`💰 ${fmtK(this.funding - this.spent)} AVAILABLE`);
+    this.fundingTxt.setText(`$${fmtK(this.funding - this.spent)} AVAILABLE`);
     entry.dsc.setText(typeof entry.u.desc === 'function' ? entry.u.desc() : entry.u.desc);
     this.refreshUpgButtons();
     return true;
@@ -530,8 +531,8 @@ class CycleEndScene extends Phaser.Scene {
     }
     for (const t of this.tabBtns || []) {
       const on = t.tab === tab;
-      t.tbg.setFillStyle(on ? 0x1a5a8a : 0xffffff);
-      t.ttx.setStyle({color: on ? '#ffffff' : '#1a5a8a'});
+      t.tbg.setFillStyle(on ? TH.violet : TH.bg1).setStrokeStyle(1, on ? TH.violet : TH.line);
+      t.ttx.setStyle({color: on ? '#071521' : TH.ink2});
     }
   }
 
@@ -575,9 +576,9 @@ class CycleEndScene extends Phaser.Scene {
           if (!p.complete) return `Accepts proposals and brings in users.\nNeeds every robot: ${p.owned}/${p.needed}`;
           return `Install stage ${n+1}/${N}, one per shop.\n${n+1 === N ? 'Last stage: next cycle is the victory lap!' : 'Accepts proposals and brings in users.'}`; },
         lockedText:()=>{ if (rb().os) return null;
-          if (!robotProgress(rb()).complete) return '🔒 NEEDS ALL ROBOTS';
+          if (!robotProgress(rb()).complete) return 'NEEDS ALL ROBOTS';
           const i = rb().osStages || 0;
-          return nextCycle < osStageCycle(i) ? `🔒 STAGE ${i+1} AFTER C${osStageCycle(i)-1}` : null; },
+          return nextCycle < osStageCycle(i) ? `STAGE ${i+1} AFTER C${osStageCycle(i)-1}` : null; },
         canBuy:()=>!rb().os && robotProgress(rb()).complete && !this.boughtThisCycle.has('facilityOS')
           && nextCycle >= osStageCycle(rb().osStages || 0),
         apply:()=>{ rb().osStages = (rb().osStages || 0) + 1; if (rb().osStages >= R.facilityOS.stages) rb().os = true; } },
@@ -588,20 +589,46 @@ class CycleEndScene extends Phaser.Scene {
   _showFinale() {
     const d = this.d;
     const objs = [];
-    objs.push(this.add.rectangle(0, 0, GW, GH, 0x061a14, 0.82).setOrigin(0, 0).setDepth(50).setInteractive());
-    objs.push(this.add.rectangle(GW/2, GH/2, 560, 250, 0xffffff).setStrokeStyle(3, 0x34b9ad).setDepth(51));
-    objs.push(this.add.text(GW/2, GH/2 - 88, '🏆 FULLY AUTOMATED', {font:'bold 28px Arial', color:'#0d5a4a'}).setOrigin(0.5).setDepth(52));
-    objs.push(this.add.text(GW/2, GH/2 - 40,
-      `Year ${d.year}, cycle ${d.cycleInYear}: the robots ran every task.\nThe Brilliant Facility runs itself. ⭐ ${d.reputation} reputation.`,
-      {font:'15px Arial', color:'#244a5a', align:'center'}).setOrigin(0.5).setDepth(52));
-    const mkBtn = (x, label, color, fn) => {
-      const b = this.add.rectangle(x, GH/2 + 60, 210, 44, color).setDepth(52).setInteractive({useHandCursor:true});
-      const t = this.add.text(x, GH/2 + 60, label, {font:'bold 14px Arial', color:'#ffffff'}).setOrigin(0.5).setDepth(53);
+    const D = 50, cx = GW/2, cy = GH/2;
+    objs.push(this.add.rectangle(0, 0, GW, GH, 0x03080d, 0.86).setOrigin(0, 0).setDepth(D).setInteractive());
+    // Rotating light rays behind the panel
+    const rays = this.add.graphics().setDepth(D).setPosition(cx, cy - 20);
+    for (let i = 0; i < 16; i++) {
+      const a0 = i * Math.PI / 8, a1 = a0 + Math.PI / 20;
+      rays.fillStyle(i % 2 ? TH.cyan : TH.amber, 0.07);
+      rays.fillTriangle(0, 0, Math.cos(a0) * 700, Math.sin(a0) * 700, Math.cos(a1) * 700, Math.sin(a1) * 700);
+    }
+    this.tweens.add({ targets: rays, angle: 360, duration: 40000, repeat: -1 });
+    objs.push(rays);
+    const panel = TBFUI.panel(this, cx - 300, cy - 140, 600, 280, { radius: 14, accent: TH.amber, depth: D + 1 });
+    objs.push(...[].concat(panel || []));
+    const ico = this.add.graphics().setDepth(D + 2);
+    TBFIcon.draw(ico, 'trophy', cx, cy - 92, 44, TH.amber);
+    objs.push(ico);
+    objs.push(this.add.text(cx, cy - 42, 'FULLY AUTOMATED', {font:fD(32,700), color:TH.ink, letterSpacing:4}).setOrigin(0.5).setDepth(D + 2));
+    objs.push(this.add.text(cx, cy + 6,
+      `Year ${d.year}, cycle ${d.cycleInYear}: the robots ran every task.\nThe Brilliant Facility runs itself.`,
+      {font:fB(15,500), color:TH.ink2, align:'center', lineSpacing:4}).setOrigin(0.5).setDepth(D + 2));
+    objs.push(this.add.text(cx, cy + 48, `★ ${d.reputation} reputation`,
+      {font:fD(16,700), color:TH.amberS}).setOrigin(0.5).setDepth(D + 2));
+    const mkBtn = (x, label, fill, ink, fn) => {
+      const b = this.add.rectangle(x, cy + 100, 220, 44, fill).setDepth(D + 2).setInteractive({useHandCursor:true});
+      const t = this.add.text(x, cy + 100, label, {font:fD(14,700), color:ink, letterSpacing:2}).setOrigin(0.5).setDepth(D + 3);
+      TBFUI.hover(b, fill, fill === TH.cyan ? TH.beam : TH.bg4, { txt: t });
       b.on('pointerdown', fn);
       objs.push(b, t);
     };
-    mkBtn(GW/2 - 115, 'KEEP RUNNING  ▶', 0x198f82, () => objs.forEach(o => o.destroy()));
-    mkBtn(GW/2 + 115, 'NEW GAME', 0x5278bb, () => { clearSave(); this.scene.start('Tutorial'); });
+    mkBtn(cx - 120, 'KEEP RUNNING  ›', TH.cyan, '#071521', () => objs.forEach(o => o.destroy()));
+    mkBtn(cx + 120, 'NEW GAME', TH.bg3, TH.ink, () => { clearSave(); this.scene.start('Tutorial'); });
+    // Confetti in the theme colours
+    const cols = [TH.cyan, TH.amber, TH.green, TH.violet, TH.beam];
+    for (let i = 0; i < 70; i++) {
+      const c = this.add.rectangle(tbfVisBetween(0, GW), -20 - tbfVisRand() * 200, 6, 10, cols[i % cols.length]).setDepth(D + 4);
+      this.tweens.add({ targets: c, y: GH + 30, angle: tbfVisBetween(180, 720), x: c.x + tbfVisBetween(-80, 80),
+        duration: tbfVisBetween(2200, 4200), delay: tbfVisRand() * 1200, onComplete: () => c.destroy() });
+    }
+    TBFSfx.play('complete');
+    TBFFx.stagger(this, objs.slice(2), { dy: 10, delay: 30 });
     this.finaleObjs = objs;
   }
 
@@ -616,23 +643,24 @@ class CycleEndScene extends Phaser.Scene {
     this.upgButtons.forEach(({u,bg,btn,owned})=>{
       const available = u.canBuy();
       const affordable = available && remaining >= u.cost;
-      bg.setFillStyle(!available ? 0xeeeeee : affordable ? 0xffffff : 0xf6f7f7);
-      bg.setStrokeStyle(affordable ? 2 : 1, affordable ? 0x6ba5c4 : 0xcbd5d8);
+      bg.setFillStyle(!available ? TH.bg1 : affordable ? TH.bg3 : TH.bg2);
+      bg.setStrokeStyle(affordable ? 2 : 1, affordable ? TH.lineHi : TH.line);
       if (!available) {
         btn.setAlpha(0);
         const boughtNow = u.oncePerCycle && this.boughtThisCycle.has(u.key);
-        owned.setText(boughtNow ? '✓ BOUGHT' : (u.lockedText?.() || u.ownedLabel || (typeof u.desc === 'function' ? '✗ MAX' : '✓ OWNED')))
-          .setAlpha(1);
+        const ownTxt = boughtNow ? '✓ BOUGHT' : (u.lockedText?.() || u.ownedLabel || (typeof u.desc === 'function' ? '✕ MAX' : '✓ OWNED'));
+        owned.setText(ownTxt).setStyle({color: /✓/.test(ownTxt) ? TH.greenS : TH.ink3}).setAlpha(1);
       } else {
         owned.setAlpha(0);
         btn.setAlpha(1)
-          .setText(affordable ? 'BUY  ▶' : `NEED ${fmtK(u.cost)}`)
-          .setStyle({color:affordable ? '#0a8a5a' : '#9aa6aa'});
+          .setText(affordable ? 'BUY  ›' : `NEED $${fmtK(u.cost)}`)
+          .setStyle({color:affordable ? '#071521' : TH.ink3, backgroundColor: affordable ? hexS(TH.green) : hexS(TH.bg1)});
       }
     });
   }
 
   nextScene(){
+    TBFSfx.play('whoosh');
     const nextCycleInYear = (this.d.cycleInYear % 3) + 1;
     const nextYear        = nextCycleInYear === 1 ? this.d.year + 1 : this.d.year;
     const nextCycle       = this.d.cycle + 1;

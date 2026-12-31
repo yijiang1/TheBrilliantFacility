@@ -5,6 +5,7 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY server/ ./server/
 COPY js/ ./js/
 COPY css/ ./css/
+COPY fonts/ ./fonts/
 COPY BrilliantFacility.html LICENSE ./
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000

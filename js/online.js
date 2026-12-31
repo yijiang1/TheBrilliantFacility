@@ -376,8 +376,8 @@
       });
       s.npcPos.forEach((p, i) => s.npcs[i].grp.setPosition(p.x, p.y));
       s.refreshJobs(); s.refreshNPCs(); s.redrawBeam();
-      s.timerTxt.setText(s.daysLeft(s.yearTimer)); s.repTxt.setText(`⭐ ${s.reputation} rep`);
-      s.sampTxt.setText(`⬡ ${s.totalSamples} samples`);
+      s.timerTxt.setText(s.daysLeft(s.yearTimer)); s.repTxt.setText(`${s.reputation} rep`);
+      s.sampTxt.setText(`${s.totalSamples} samples`);
       s.showDumpOverlay(s.beamDump);
       s.pauseOverlay.setAlpha(s.gamePaused ? .5 : 0);
       s.pauseTxt.setAlpha(s.gamePaused ? 1 : 0);
@@ -385,7 +385,7 @@
       s.dumpCountdown.setText(`measurements paused — ${(s.beamDumpTimer / 2).toFixed(1)} days remaining`);
       if (state.remoteFeedback && state.remoteFeedback.at !== this.lastFeedback) {
         this.lastFeedback = state.remoteFeedback.at;
-        s.statusTxt.setText(state.remoteFeedback.msg).setStyle({ color: state.remoteFeedback.color });
+        s.statusTxt.setText(state.remoteFeedback.msg).setStyle({ color: state.remoteFeedback.color }).setAlpha(1);
         this.feedbackUntil = performance.now() + 2800;
       }
       for (const j of s.active) {

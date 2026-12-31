@@ -89,27 +89,27 @@ const TELEMETRY_WEBHOOK = 'https://discord.com/api/webhooks/1493440793720127520/
 
 // Palette
 const C = {
-  hudBg:   0x173247,  // deep blue control bar
-  prepRoom:0xf7fbfa,  // clean central lab floor
-  hutch:   0xe6f1ef,  // cool beamline rooms
-  wall:    0x97aeb5,  // architectural outlines
-  door:    0x7a8a9a,  // door gap
-  boardBg: 0xffffff,  // proposal board
-  jobsBg:  0xf1f7f6,  // jobs panel
-  prepSt:  0x8abadd,  // prep station — light blue
-  lockSt:  0xdd8a8a,  // experiment setup — light red
-  measSt:  0x8addaa,  // measurement — light teal
-  player:  0xffeedd,  // lab coat
-  hat:     0xdd9911,  // hard hat
+  hudBg:   0x0b1825,  // control bar (night-shift control room palette, see js/theme.js)
+  prepRoom:0x13283b,  // experimental hall floor
+  hutch:   0x1a2632,  // beamline hutch (radiation enclosure)
+  wall:    0x3a6b8c,  // architectural outlines
+  door:    0x5a7a90,  // door gap
+  boardBg: 0x102131,  // proposal board
+  jobsBg:  0x0b1825,  // jobs panel
+  prepSt:  0x47b5ff,  // prep station accent
+  lockSt:  0xffb84d,  // experiment setup accent
+  measSt:  0x5fd3ff,  // measurement accent
+  player:  0xf4f8fb,  // lab coat
+  hat:     0xffb84d,  // hard hat
 };
 
-// Job slot colours
-const JOB_HEX = [0x1a6aaa, 0xaa4a10, 0x2a9a5a, 0x8a2a9a, 0x8a6a10, 0x1a8a8a, 0x8a1a3a, 0x4a4a4a];  // up to 8 slots
-const JOB_TXT = ['#1a5a9a','#9a3a08','#1a8a4a','#6a1a8a','#7a5a08', '#1a6a6a', '#6a1a2a', '#3a3a3a'];  // up to 8 slots
+// Job slot colours (bright enough to read on the dark floor)
+const JOB_HEX = [0x4aa8ff, 0xff8a3d, 0x3fd68f, 0xc77dff, 0xf2c94c, 0x2ed3c6, 0xff6b8a, 0x9aa5b1];  // up to 8 slots
+const JOB_TXT = ['#7cc0ff','#ffa86b','#6fe3a9','#d7a2ff','#f5d878', '#5fe3d8', '#ff93aa', '#b8c2cc'];  // up to 8 slots
 
 // Beamline colours — fixed per BL slot index (BL-1..4), independent of which job is running
-const BL_HEX = [0x0077dd, 0xcc4400, 0x009944, 0x8800cc];  // BL-1 blue, BL-2 orange, BL-3 teal, BL-4 purple
-const BL_TXT = ['#0066cc', '#bb3300', '#007733', '#7700bb'];
+const BL_HEX = [0x4aa8ff, 0xff8a3d, 0x3fd68f, 0xb07cff];  // BL-1 blue, BL-2 orange, BL-3 green, BL-4 violet
+const BL_TXT = ['#7cc0ff', '#ffa86b', '#6fe3a9', '#c9a2ff'];
 
 // ── Generation data ─────────────────────────────────────────────────────────
 // Each generation adds new techniques and application types.

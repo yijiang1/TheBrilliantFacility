@@ -45,11 +45,11 @@ function robotProgress(robots) {
 }
 
 const ROBOT_STYLE = {
-  prepBot:      { badge: 'PRP', color: 0x5a7a9a },
-  consoleBot:   { badge: 'CON', color: 0x3a8a7a },
-  hutchBot:     { badge: 'HUT', color: 0x9a5a3a },
-  courierBot:   { badge: 'CUR', color: 0x6a4a9a },
-  receptionBot: { badge: 'REC', color: 0x9a7a2a },
+  prepBot:      { badge: 'PRP', color: 0x4f86c6 },
+  consoleBot:   { badge: 'CON', color: 0x2fb5a3 },
+  hutchBot:     { badge: 'HUT', color: 0xe0873a },
+  courierBot:   { badge: 'CUR', color: 0x9a6cdc },
+  receptionBot: { badge: 'REC', color: 0xd9b23f },
 };
 
 Object.assign(GameScene.prototype, {
@@ -70,13 +70,14 @@ Object.assign(GameScene.prototype, {
     for (let i = 0; i < R.reception; i++) add('receptionBot', i);
 
     if (R.os) {
-      this.osLabel = this.add.text(this.CX, this.CY + 22, '🤖 FACILITY OS ONLINE',
-        { font: 'bold 11px Arial', color: '#2a7a6a', letterSpacing: 1 }).setOrigin(0.5).setDepth(6);
+      this.osLabel = this.add.text(this.CX, this.CY + 48, 'FACILITY OS ONLINE',
+        { font: fD(11, 700), color: TH.greenS, letterSpacing: 2 }).setOrigin(0.5).setDepth(6);
     }
     if (this.victoryLap) {
-      this.add.rectangle(GW / 2, this.HUD_H + 14, GW, 24, 0x0a3a2a, 0.9).setOrigin(0.5).setDepth(30);
-      this.add.text(GW / 2, this.HUD_H + 14, '🏆 FULLY AUTOMATED — victory lap: the robots run everything, sit back and watch',
-        { font: 'bold 12px Arial', color: '#9effd8' }).setOrigin(0.5).setDepth(31);
+      this.add.rectangle(GW / 2, this.HUD_H + 16, GW, 28, 0x0b2a22, 0.94).setOrigin(0.5).setDepth(30)
+        .setStrokeStyle(1, TH.green, 0.8);
+      this.add.text(GW / 2, this.HUD_H + 16, 'FULLY AUTOMATED  ·  VICTORY LAP  ·  THE ROBOTS RUN EVERYTHING, SIT BACK AND WATCH',
+        { font: fD(13, 700), color: TH.greenS, letterSpacing: 2 }).setOrigin(0.5).setDepth(31);
     }
     this._osTimer = 0;
   },
@@ -86,15 +87,18 @@ Object.assign(GameScene.prototype, {
     const walker = kind === 'courierBot' || kind === 'receptionBot';
     const home = walker ? this._robotHome(key + (kind === 'receptionBot' ? 2 : 0)) : this._robotPost(kind, key);
     const grp = this.add.container(home.x, home.y).setDepth(9);
+    const lamp = this.add.circle(0, -15, 2.5, TH.green);
     grp.add([
-      this.add.ellipse(0, 11, 24, 7, 0x000000, 0.18),
-      this.add.rectangle(0, 0, 20, 18, st.color).setStrokeStyle(1, 0x223344),
-      this.add.rectangle(0, -3, 14, 5, 0xaee8ff),
-      this.add.line(0, 0, 0, -9, 0, -14, 0x223344).setLineWidth(1),
-      this.add.circle(0, -14, 2, 0xff5544),
-      this.add.text(0, 5, st.badge, { font: 'bold 7px Arial', color: '#ffffff' }).setOrigin(0.5),
+      this.add.ellipse(0, 12, 26, 8, 0x000000, 0.4),
+      this.add.rectangle(0, 1, 22, 20, st.color).setStrokeStyle(2, 0x07111b),
+      this.add.rectangle(0, -3, 16, 6, 0x07111b),
+      this.add.rectangle(0, -3, 12, 2, TH.cyan),
+      this.add.line(0, 0, 0, -9, 0, -14, 0x07111b).setLineWidth(2),
+      lamp,
+      this.add.text(0, 6, st.badge, { font: fD(8, 700), color: '#07111b' }).setOrigin(0.5),
     ]);
-    const label = this.add.text(0, -24, '', { font: '9px Arial', color: '#556677' }).setOrigin(0.5);
+    if (this.tweens) this.tweens.add({ targets: lamp, alpha: 0.25, duration: 600 + tbfVisRand() * 400, yoyo: true, repeat: -1 });
+    const label = this.add.text(0, -26, '', { font: fD(10, 600), color: TH.ink2, stroke: '#07111b', strokeThickness: 3 }).setOrigin(0.5);
     grp.add(label);
     return { kind, key, walker, x: home.x, y: home.y, grp, label, held: [], task: null,
              fault: false, rebootMs: 0, faultMs: 0, thinkMs: 0 };
@@ -389,14 +393,14 @@ Object.assign(GameScene.prototype, {
       r.grp.setPosition(r.x, r.y);
       if (r.fault) {
         const blink = Math.floor(this.time.now / 300) % 2 === 0;
-        r.label.setText(blink ? '⚠ FAULT' : '').setColor('#cc2200');
+        r.label.setText(blink ? '⚠ FAULT' : '').setColor(TH.redS);
       } else if (!r.walker) {
         const busy = r.kind === 'hutchBot' ? (this.hutchSetup[r.key] ? 'setting up' : this.hutchRack[r.key].length ? 'queued' : '')
           : r.kind === 'consoleBot' ? (this.measSlots.some(s => s.blIdx === r.key && s.started && !s.toStage) ? 'scanning' : '')
           : (this.prepSlotsFor[r.key].some(s => !s.toStage) ? 'prepping' : '');
-        r.label.setText(busy).setColor('#556677');
+        r.label.setText(busy).setColor(TH.ink2);
       } else {
-        r.label.setColor('#556677');
+        r.label.setColor(TH.ink2);
       }
     }
   },
