@@ -19,7 +19,7 @@ function createRoomServer({ reconnectMs = ROOM_TTL, maxRooms = 200 } = {}) {
   const publicFiles = new Map([
     ['/', 'BrilliantFacility.html'], ['/BrilliantFacility.html', 'BrilliantFacility.html'],
     ['/vendor/phaser.min.js', 'node_modules/phaser/dist/phaser.min.js'],
-    ...['data', 'game', 'bot', 'online', 'ProposalReviewScene', 'CycleEndScene', 'YearEndScene']
+    ...['data', 'game', 'robots', 'bot', 'online', 'ProposalReviewScene', 'CycleEndScene', 'YearEndScene']
       .map(name => [`/js/${name}.js`, `js/${name}.js`]),
     ['/css/styles.css', 'css/styles.css'], ['/css/online.css', 'css/online.css'],
   ]);
